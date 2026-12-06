@@ -1,0 +1,21 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches the plugin version
+        run: |
+          version=$(python3 -c 'import json; print(json.load(open("plugins/pitchit/.claude-plugin/plugin.json"))["version"])')
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "Tag $GITHUB_REF_NAME does not match plugin version $version"; exit 1; }
+      - name: Build the claude.ai skill zips
+        run: python3 scripts/build-skill-zips.py
+      - name: Publish the release with the zips
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.zip --title "pitchit $GITHUB_REF_NAME" --generate-notes
