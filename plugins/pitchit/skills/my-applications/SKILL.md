@@ -16,7 +16,7 @@ Call `pitchit_list_my_journey`. If the PitchIt tools are missing or the call say
 
 ## Where do I stand
 
-Call `pitchit_list_my_journey`, following every page until there is no next one. Then, in this order:
+Go on from the call above, following every page until there is no next one. Then, in this order:
 1. **Coming up this week:** stages dated from today to 7 days ahead: company, role, what it is, the day.
 2. **No reply for 14 days or more:** active jobs still at the sent stage whose applied date is 14 or more days ago. For each, suggest one follow-up (for example a short note to the recruiter).
 3. **Everything active:** company, role, status in plain words, since when.
