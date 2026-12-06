@@ -45,7 +45,7 @@ Skills name tools without the server prefix, because the prefix differs between 
 | `my-applications` | `pitchit_list_my_journey`, `pitchit_set_journey_stage`, `pitchit_save_journey_note`, `pitchit_end_journey_application`, `pitchit_reopen_journey_application`, `pitchit_add_journey_job` | none |
 | apply (in `find-jobs`, `company-brief`) | none | [#2215](https://github.com/PitchItAI/PitchIt/issues/2215) apply with CV only |
 
-Until #2213 ships, `find-jobs` builds the job page link from `jobId` and the app's route `/jobs/<source>/<id>` on `app.pitchit.co.il` (for example `Partner-4` becomes `/jobs/partner/4`). When #2213 ships, the skill switches to the returned field.
+Until #2213 ships, `find-jobs` builds the job page link from `jobId` and the candidate app's route `/jobs/<source>/<id>` under `https://pitchit.co.il/app` (for example `Partner-4` becomes `https://pitchit.co.il/app/jobs/partner/4`). `app.pitchit.co.il` is the recruiter site, so it is not used. When #2213 ships, the skill switches to the returned `pitchitUrl`.
 
 ### Glossary
 
