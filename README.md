@@ -46,3 +46,7 @@ The `pitchit` plugin connects Claude to your [PitchIt](https://pitchit.co.il) ac
 - Claude never sees your sign-in code.
 - Every change to PitchIt waits for your yes, one change at a time.
 - Your name and personal details are never put into a web search.
+
+## Releasing a change
+
+Raise `version` in both `plugins/pitchit/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` with every change you release. `/plugin update` compares versions only: a new commit at the same version is not installed.
