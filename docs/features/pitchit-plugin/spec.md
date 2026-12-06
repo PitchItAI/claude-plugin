@@ -30,7 +30,7 @@ The word "job" is what separates Finding from Tracking: in Finding a job is a li
 ### Context map
 
 - PitchIt is upstream of Finding, Applying and Tracking. The plugin uses PitchIt's MCP as it is; gaps become PitchIt tickets (below), not workarounds.
-- Web search and page fetching are upstream of Judging.
+- Web search and page fetching are upstream of Judging. So is the user's own LinkedIn, read through Claude in Chrome when it is connected; the brief does not depend on it.
 - The user's calendar or email connectors, when they have them, are optional sources for Tracking. Nothing depends on them.
 - Each skill is the translation layer: it speaks the user's words to the user and PitchIt's terms to the tools. PitchIt's internal terms never reach the user.
 
@@ -41,7 +41,7 @@ Skills name tools without the server prefix, because the prefix differs between 
 | Skill | Calls (all exist today) | Waits on PitchIt |
 |---|---|---|
 | `find-jobs` | `pitchit_get_my_profile`, `pitchit_search_jobs`, `pitchit_get_job` | [#2213](https://github.com/PitchItAI/PitchIt/issues/2213) job page link, [#2214](https://github.com/PitchItAI/PitchIt/issues/2214) save for later, [#2216](https://github.com/PitchItAI/PitchIt/issues/2216) CV upload |
-| `company-brief` | `pitchit_get_job`; web search and page fetch | none |
+| `company-brief` | `pitchit_get_job`; web search and page fetch; Claude in Chrome when connected | none |
 | `my-applications` | `pitchit_list_my_journey`, `pitchit_set_journey_stage`, `pitchit_save_journey_note`, `pitchit_end_journey_application`, `pitchit_reopen_journey_application`, `pitchit_add_journey_job` | none |
 | apply (in `find-jobs`, `company-brief`) | none | [#2215](https://github.com/PitchItAI/PitchIt/issues/2215) apply with CV only |
 
@@ -78,6 +78,8 @@ Until #2213 ships, `find-jobs` builds the job page link from `jobId` and the can
 
 Moved from the `hr` plugin in `stas-vi/claude-plugins` and made generic: no names, contacts or preferences of any one person. Same fixed sections in the same order every time, so briefs compare. Sources are cited; a page that cannot be opened says `not checked`, never a guess. It gives no verdict, score or recommendation: the brief informs and the user decides. Personal details never go into a search query. Ends with the apply link when the brief started from a PitchIt job.
 
+When Claude in Chrome is connected, the brief also lists up to ten people the user knows at the company, read only from the user's own LinkedIn: direct connections first, then former colleagues who know someone key there. When it is not connected, the brief comes without that section and says how to get it. It never clicks Connect, Message or Follow.
+
 ### `my-applications`
 
 - **Where do I stand.** Jobs applied to, with status; what is coming up this week; what has had no reply for 14 days or more, with a suggested follow-up.
@@ -110,7 +112,7 @@ README.md                                        install and connect, Claude Cod
 - Applying and CV upload from inside Claude: links to PitchIt until #2215 and #2216 ship.
 - Save for later: #2214.
 - "Not for me": the plugin has no step for it; within a conversation Claude leaves the job out on its own. Hiding similar jobs across searches may come later.
-- CV check against a job, interview prep, "who do I know there".
+- CV check against a job, interview prep.
 - An eval suite (`claude plugin eval`).
 - Making the repo public, a license, a claude.ai skills zip, retiring the `hr` plugin's copy, deleting `~/.claude/skills/company-brief`. Each waits for a separate yes.
 
@@ -133,7 +135,7 @@ Lanes used in this repo: **Live** (a real Claude client against the real PitchIt
    - profile with a CV: says back what the profile shows and asks what they want;
    - profile with no CV: gives the PitchIt link to upload one.
 5. **A want stated in the conversation removes jobs that break it,** and the user is told how many were left out and why. Lane: Live. Case: "no onsite jobs".
-6. **A company brief has the same sections in the same order every time, cites its sources, and marks pages it could not open as `not checked`.** Lane: Live. Cases: a company from a PitchIt job; a company named by the user that is not in PitchIt.
+6. **A company brief has the same sections in the same order every time, cites its sources, and marks pages it could not open as `not checked`.** Lane: Live. Cases: a company from a PitchIt job; a company named by the user that is not in PitchIt; with Claude in Chrome connected, the brief lists people the user knows there and clicks nothing that writes; without it, the brief comes without that section and says how to get it.
 7. **"Where do I stand" shows the jobs applied to with their status, what is coming up this week, and which have had no reply for 14 days or more.** Lane: Live.
 8. **Declining a proposed change leaves PitchIt unchanged.** Lane: Live (nothing is written). Cases, each proposed and declined, the journey read before and after: a status change, a note, ending an application, adding a job applied to elsewhere.
 9. **A confirmed change lands as the user said it.** Lane: Live write. Cases:
@@ -152,3 +154,4 @@ Size: large
 Risk: reversible
 
 DoD approved by stas-vi, 2026-12-06
+DoD bullet 6 amended at stas-vi's request, 2026-12-06: people you know there, with and without Claude in Chrome.
