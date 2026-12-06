@@ -35,7 +35,7 @@ Call `pitchit_get_my_profile`. If the PitchIt tools are missing or the call says
    The band is PitchIt's match band in plain words, for example "Strong match", "Good match", "Partial match". Never show the score number.
 5. If more jobs exist beyond the first page, say so and offer more.
 
-**Job page link:** use the job's `pitchitUrl` when the result has one. Otherwise build it from the job's id: `<Source>-<id>` becomes `https://pitchit.co.il/app/jobs/<source in lower case>/<id>`, so `Partner-4` becomes `https://pitchit.co.il/app/jobs/partner/4`.
+**Job page link:** use the job's `pitchitJobPageUrl` when the result has one. Otherwise build it from the job's id: `<Source>-<id>` becomes `https://pitchit.co.il/app/jobs/<source in lower case>/<id>`, so `Partner-4` becomes `https://pitchit.co.il/app/jobs/partner/4`.
 
 ## Apply
 
