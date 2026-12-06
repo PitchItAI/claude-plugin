@@ -15,24 +15,29 @@ Only when the brief starts from a PitchIt job: if the PitchIt tools are missing 
 
 A brief on a company named by the user needs no PitchIt connection.
 
-## Ask before LinkedIn
+## LinkedIn comes after the brief
 
-When the Claude in Chrome tools are connected, ask first, in one line, and wait for the answer: "Should I also look on your LinkedIn for people you know at <Company>? It only reads, and it takes a few minutes." Ask nothing when the user's request already asked who they know there: that is a yes. On a no, or any answer that is not a yes, skip "People you know there" and give the brief without that section.
+The brief comes first; LinkedIn is offered at its end, because reading LinkedIn takes minutes and the brief should not wait for it.
+
+- **Claude in Chrome tools connected:** end the brief with one line: "Want me to check your LinkedIn for people you know at <Company>? It only reads, and it takes a few minutes." On a yes, follow "People you know" below and reply with the PEOPLE YOU KNOW section alone. On a no, or any answer that is not a yes, do nothing more.
+- **The request already asked who they know there:** that is a yes. Gather the brief first, then follow "People you know", and give one reply with the section in it.
+- **No Claude in Chrome tools:** end the brief with one line: "Connect Claude in Chrome and ask again to see who you know there."
 
 ## Gather
 
-1. **The job posting.** When the brief starts from a PitchIt job, call `pitchit_get_job` with its id and use that listing. Otherwise read the real posting page. Ashby pages render only a title: use `https://api.ashbyhq.com/posting-api/job-board/<company>` instead.
-2. **Web search**, three queries sent together: funding rounds and investors; headcount, founders and offices; news from the last 12 months including layoffs.
-3. **Glassdoor.** Open the company's Glassdoor page and read the rating.
-4. **People you know there**, only when the Claude in Chrome tools are connected and the user said yes. See "People you know" below. Otherwise skip this step: the brief comes without that section.
+Gather in one round: send every call below in a single message so they run at the same time. Never use the Agent tool or any helper agent in this skill: when a page must be read, call WebFetch yourself. Use the standard web search mode.
 
-A page that cannot be opened is never guessed at: the matching output line says `not checked`. `not checked` is only for a page that failed, never for something the user did not give.
+1. **The job posting.** When the brief starts from a PitchIt job with its id or link, call `pitchit_get_job`. When the user names a job but gives no link and PitchIt is connected, call `pitchit_search_jobs` with the company name in the same round, and use the matching job: its listing carries the description. When PitchIt has the job, do not open any other posting page. Only when PitchIt has no copy, read the real posting page in a second round. Ashby pages render only a title: use `https://api.ashbyhq.com/posting-api/job-board/<company>` instead.
+2. **Web search**, four queries: funding rounds and investors; headcount, founders and offices; news from the last 12 months including layoffs; the company's Glassdoor rating.
+3. **Glassdoor:** take the rating from a search result that states the number. Do not open Glassdoor's pages: they refuse automated reads.
+
+When a lookup fails, nothing is guessed: the matching output line says `not checked`. `not checked` is only for a lookup that failed, never for something the user did not give.
 
 Keep the user's name and personal details out of every search query.
 
 ## Output
 
-The reply is the brief: nothing before it, at most one short line after it. The LinkedIn question, when it is asked, comes in its own reply before the brief. Write it as plain text, not inside a code block, so its links can be clicked. Plain, short sentences. No tables. Short beats complete: leave a detail out rather than pad a line.
+The reply is the brief: nothing before it, at most one short line after it (the LinkedIn line above). Write it as plain text, not inside a code block, so its links can be clicked. Plain, short sentences. No tables. Short beats complete: leave a detail out rather than pad a line.
 
 ```
 <Company>: <job title>
@@ -78,9 +83,9 @@ APPLY
 <job page link>. <Where to apply>
 ```
 
-PEOPLE YOU KNOW appears only when the Claude in Chrome tools are connected and the user said yes. Without the tools, leave the section out and end with one line: "Connect Claude in Chrome and ask again to see who you know there." When the user said no, leave the section out and add nothing. APPLY appears only when the brief started from a PitchIt job. When no job is named, the heading is the company name alone, and Job location, Job type and THE ROLE are left out: they come from a posting.
+PEOPLE YOU KNOW appears only after a yes, with the Claude in Chrome tools connected: in its own reply after the brief, or inside the brief when the request asked who they know there. APPLY appears only when the brief started from a PitchIt job. When no job is named, the heading is the company name alone, and Job location, Job type and THE ROLE are left out: they come from a posting.
 
-**Where to apply:** when the job's `applyOn` is PitchIt, "Applying happens on PitchIt and sends your CV only." When it is CompanySite, "You apply on the company's own site, with your own account there:" followed by `companyJobPageUrl`.
+**Where to apply:** when the job's `applyOn` is PitchIt, "Applying happens on PitchIt and sends your CV only." When it is CompanySite, "You apply on the company's own site, with your own account there:" followed by `companyJobPageUrl`. When the job has no `applyOn`, "Open the job page to see how to apply." Never guess where to apply.
 
 **Job page link:** use the job's `pitchitJobPageUrl` when the result has one. Otherwise build it from the job's id: `<Source>-<id>` becomes `https://pitchit.co.il/app/jobs/<source in lower case>/<id>`, so `Partner-4` becomes `https://pitchit.co.il/app/jobs/partner/4`.
 
@@ -107,7 +112,7 @@ Leave out recruiters and salespeople: their connection counts are large and thei
 - **Uncertain details are marked on the same line**, in brackets, with the reason: `(uncertain: sources say 200 to 250)`, `(reported by a news site, not confirmed)`, `(my inference from LinkedIn)`.
 - **Job location:** leave the street out when the posting gives none.
 - **Offices:** name who works in an office (R&D, sales) only when a source says so. Otherwise give the city alone.
-- **Glassdoor:** report the number from the page. If the page could not be opened, write `(the company's claim, page not opened)` or `not checked`.
+- **Glassdoor:** report the number a search result states, with the review count when given. When no result states it, write `not checked`.
 - **No pay line, no working-hours line.**
 - Third-party revenue estimates conflict. Report that no reliable figure exists; never pick one.
 - A growth figure carries its date. Compare a hiring plan with today's headcount and open roles.

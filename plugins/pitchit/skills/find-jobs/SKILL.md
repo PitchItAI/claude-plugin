@@ -36,7 +36,7 @@ Call `pitchit_get_my_profile`. If the PitchIt tools are missing or the call says
 
    - **Band:** PitchIt's match band in plain words, for example "Strong match", "Good match", "Partial match". Never show the score number.
    - **Open N days:** days from the job's posted date (`postedAt`, else `addedAt`) to today; "Open today" for 0 days, "Open 1 day" for 1. A job with neither date gets no "Open" part.
-   - **Where to apply:** when `applyOn` is PitchIt, "Apply through PitchIt". When it is CompanySite, "Apply on the company's site (you need your own account there)" and give `companyJobPageUrl` after the job page link.
+   - **Where to apply:** when `applyOn` is PitchIt, "Apply through PitchIt". When it is CompanySite, "Apply on the company's site (you need your own account there)" and give `companyJobPageUrl` after the job page link. When the job has no `applyOn`, "Open the job page to see how to apply", and give no other link: never guess where to apply.
 5. If there are more jobs (more than 10 left, or a `nextCursor`), end with one line: "There are more matches. Want the next 10?" On a yes, show the next 10, reading the next page with `cursor` when needed.
 6. If no jobs are left, say so in one line and offer a wider search: a longer period, or fewer filters.
 
@@ -44,7 +44,7 @@ Call `pitchit_get_my_profile`. If the PitchIt tools are missing or the call says
 
 ## Apply
 
-Give the job's page link. When `applyOn` is PitchIt, say: applying happens on PitchIt and sends your CV only. When it is CompanySite, say the user applies on the company's own site with their own account there, and give `companyJobPageUrl`. Never send the user to `companyJobPageUrl` to apply when `applyOn` is PitchIt. Change nothing in PitchIt.
+Give the job's page link. When `applyOn` is PitchIt, say: applying happens on PitchIt and sends your CV only. When it is CompanySite, say the user applies on the company's own site with their own account there, and give `companyJobPageUrl`. When the job has no `applyOn`, say the job page shows how to apply, and do not guess. Never send the user to `companyJobPageUrl` to apply when `applyOn` is PitchIt. Change nothing in PitchIt.
 
 ## Words
 
