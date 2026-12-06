@@ -8,7 +8,6 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1f1e1d" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/Claude%20Code-plugin-1f1e1d" alt="Claude Code plugin">
   <img src="https://img.shields.io/badge/Claude%20desktop%20%26%20Cowork-plugin-1f1e1d" alt="Claude desktop and Cowork plugin">
-  <img src="https://img.shields.io/badge/claude.ai-skills-1f1e1d" alt="claude.ai skills">
 </p>
 
 <p align="center">
@@ -109,14 +108,6 @@ Everything active
 3. Select **pitchit** and choose **Install**.
 4. Open the pitchit plugin, go to its **Connectors** tab, select PitchIt and connect it. Sign in on PitchIt's page: enter your email, then the code PitchIt emails you.
 
-## Use in claude.ai
-
-claude.ai has no plugins, so there you add the connector and the skills one by one.
-
-1. In **Settings**, then **Connectors**, add a custom connector named PitchIt with the URL `https://api.pitchit.co.il/mcp`, and connect it. Sign in on PitchIt's page: enter your email, then the code PitchIt emails you.
-2. Download the three skill zips (`pitchit-find-jobs.zip`, `pitchit-company-brief.zip`, `pitchit-my-applications.zip`) from the [latest release](https://github.com/PitchItAI/claude-plugin/releases/latest).
-3. In **Settings**, then **Capabilities**, under **Skills**, upload each zip and turn it on. Upload all three: applying from a company brief hands over to `find-jobs`.
-
 ## Try it
 
 - "Any new jobs for me?" (or `/pitchit:find-jobs`)
@@ -137,5 +128,3 @@ The skills, scripts and docs in this repository are under the [MIT license](LICE
 ## Releasing a change
 
 Raise `version` in `plugins/pitchit/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` and the version badge at the top of this README with every change you release. `/plugin update` compares versions only: a new commit at the same version is not installed.
-
-After the version change is on `main`, push a tag named `v` plus the version, for example `git tag v0.1.1 && git push origin v0.1.1`. The release workflow checks that the tag matches the plugin version, builds the claude.ai skill zips with `scripts/build-skill-zips.py`, and publishes them as a GitHub release.

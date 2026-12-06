@@ -17,7 +17,7 @@ jobs:
       - name: Copies are identical
         run: |
           cmp LICENSE plugins/pitchit/LICENSE
-          connect() { grep -E '^- (Claude Code|Claude desktop or Cowork|claude\.ai, with these skills)' "$1"; }
+          connect() { grep -E '^- (Claude Code|Claude desktop or Cowork)' "$1"; }
           for s in company-brief my-applications; do
             diff <(connect plugins/pitchit/skills/find-jobs/SKILL.md) <(connect plugins/pitchit/skills/$s/SKILL.md)
           done

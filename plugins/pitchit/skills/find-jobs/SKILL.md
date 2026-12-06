@@ -12,7 +12,6 @@ Finds jobs on PitchIt for the user and says why each one fits. PitchIt does the 
 Call `pitchit_get_my_profile`. If the PitchIt tools are missing or the call says the user is not signed in, say how to connect, then stop:
 - Claude Code: "Run `/mcp`, choose `plugin:pitchit:pitchit`, and sign in. PitchIt emails you a code; signing in also creates your account."
 - Claude desktop or Cowork: "Open the pitchit plugin from Customize, then Plugins, go to its Connectors tab, and connect PitchIt. PitchIt emails you a code; signing in also creates your account."
-- claude.ai, with these skills uploaded rather than the plugin: "In Settings, then Connectors, add a custom connector named PitchIt with the URL https://api.pitchit.co.il/mcp, and connect it. PitchIt emails you a code; signing in also creates your account."
 
 **No CV on the profile** (the profile has no latest CV), whatever was asked: say PitchIt matches jobs to your CV, and give the link to upload one: https://pitchit.co.il/app/profile. Stop there. If the user then asks for jobs anyway, search, and leave out the band and the line on why it fits: without a CV there is no match.
 
