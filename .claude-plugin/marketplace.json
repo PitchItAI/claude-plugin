@@ -8,6 +8,7 @@
       "source": "./plugins/pitchit",
       "description": "Your PitchIt job search in Claude: new jobs matched to your CV, a fixed-format brief on any company, and your applications kept up to date by talking. Bundles the PitchIt connector.",
       "version": "0.1.0",
+      "license": "MIT",
       "author": { "name": "PitchIt" },
       "category": "productivity"
     }

@@ -5,6 +5,7 @@
 <p align="center">
   <a href="https://github.com/PitchItAI/claude-plugin/actions/workflows/validate.yml"><img src="https://github.com/PitchItAI/claude-plugin/actions/workflows/validate.yml/badge.svg" alt="validate"></a>
   <img src="https://img.shields.io/badge/version-0.1.0-cc785c" alt="version 0.1.0">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1f1e1d" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/Claude%20Code-plugin-1f1e1d" alt="Claude Code plugin">
   <img src="https://img.shields.io/badge/Claude%20desktop%20%26%20Cowork-plugin-1f1e1d" alt="Claude desktop and Cowork plugin">
   <img src="https://img.shields.io/badge/claude.ai-skills-1f1e1d" alt="claude.ai skills">
@@ -130,6 +131,10 @@ claude.ai has no plugins, so there you add the connector and the skills one by o
 - Claude never sees your sign-in code.
 - Every change to PitchIt, applying included, waits for your yes, one change at a time.
 - Your name and personal details are never put into a web search.
+
+## License
+
+The skills, scripts and docs in this repository are under the [MIT license](LICENSE). The license covers this repository only: the PitchIt service, its connector and your PitchIt account are under [PitchIt](https://pitchit.co.il)'s own terms.
 
 ## Releasing a change
 
