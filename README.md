@@ -89,7 +89,6 @@ Everything active
 
 - A PitchIt account. Signing in through the plugin creates one: enter your email, then the code PitchIt emails you.
 - Claude Code, or the Claude desktop app (chat or Cowork).
-- While this repository is private, your GitHub account needs access to it.
 
 ## Install in Claude Code
 
@@ -101,13 +100,12 @@ Everything active
 
    Or in two steps: `/plugin marketplace add PitchItAI/claude-plugin`, then `/plugin install pitchit@pitchit`.
 
-   While the repository is private, Claude Code uses the GitHub sign-in already on your machine (for example `gh auth login`).
 2. Run `/mcp`, choose `plugin:pitchit:pitchit`, and sign in. Your browser opens PitchIt's sign-in page: enter your email, then the code PitchIt emails you.
 
 ## Install in Claude desktop or Cowork
 
 1. In the sidebar, open **Customize**, then **Plugins** (some versions show **Plugins** directly).
-2. Choose **Add**, then **Add marketplace**, and enter `PitchItAI/claude-plugin`. While the repository is private, connect your GitHub account when asked and give the Claude GitHub App access to it.
+2. Choose **Add**, then **Add marketplace**, and enter `PitchItAI/claude-plugin`.
 3. Select **pitchit** and choose **Install**.
 4. Open the pitchit plugin, go to its **Connectors** tab, select PitchIt and connect it. Sign in on PitchIt's page: enter your email, then the code PitchIt emails you.
 
