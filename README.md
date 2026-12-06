@@ -39,10 +39,8 @@ The `pitchit` plugin connects Claude to your [PitchIt](https://pitchit.co.il) ac
 claude.ai has no plugins, so there you add the connector and the skills one by one.
 
 1. In **Settings**, then **Connectors**, add a custom connector named PitchIt with the URL `https://api.pitchit.co.il/mcp`, and connect it. Sign in on PitchIt's page: enter your email, then the code PitchIt emails you.
-2. Download the three skill zips (`pitchit-find-jobs.zip`, `pitchit-company-brief.zip`, `pitchit-my-applications.zip`) from this repository's releases.
-3. In **Settings**, then **Capabilities**, under **Skills**, upload each zip and turn it on.
-
-To build the zips yourself: `python scripts/build-skill-zips.py` writes them to `dist/`.
+2. Build the three skill zips: from a copy of this repository, run `python3 scripts/build-skill-zips.py` (`python` on Windows). It writes `pitchit-find-jobs.zip`, `pitchit-company-brief.zip` and `pitchit-my-applications.zip` to `dist/`.
+3. In **Settings**, then **Capabilities**, under **Skills**, upload each zip and turn it on. Upload all three: applying from a company brief hands over to `find-jobs`.
 
 ## Try it
 
