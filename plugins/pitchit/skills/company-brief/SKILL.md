@@ -10,7 +10,7 @@ A fixed-format brief on a company the user is considering as an employer. Same s
 ## Before anything
 
 Only when the brief starts from a PitchIt job: if the PitchIt tools are missing or say the user is not signed in, say how to connect, then stop:
-- Claude Code: "Run `/mcp`, choose pitchit, and sign in. PitchIt emails you a code; signing in also creates your account."
+- Claude Code: "Run `/mcp`, choose `plugin:pitchit:pitchit`, and sign in. PitchIt emails you a code; signing in also creates your account."
 - Claude desktop or Cowork: "Open the pitchit plugin from Customize, then Plugins, go to its Connectors tab, and connect PitchIt. PitchIt emails you a code; signing in also creates your account."
 
 A brief on a company named by the user needs no PitchIt connection.

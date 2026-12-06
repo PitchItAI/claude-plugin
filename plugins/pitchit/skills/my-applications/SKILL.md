@@ -10,7 +10,7 @@ Shows where the user stands with the jobs they applied to, and keeps PitchIt up 
 ## Before anything
 
 Call `pitchit_list_my_journey`. If the PitchIt tools are missing or the call says the user is not signed in, say how to connect, then stop:
-- Claude Code: "Run `/mcp`, choose pitchit, and sign in. PitchIt emails you a code; signing in also creates your account."
+- Claude Code: "Run `/mcp`, choose `plugin:pitchit:pitchit`, and sign in. PitchIt emails you a code; signing in also creates your account."
 - Claude desktop or Cowork: "Open the pitchit plugin from Customize, then Plugins, go to its Connectors tab, and connect PitchIt. PitchIt emails you a code; signing in also creates your account."
 
 ## Where do I stand

@@ -25,7 +25,7 @@ The `pitchit` plugin connects Claude to your [PitchIt](https://pitchit.co.il) ac
    Or in two steps: `/plugin marketplace add PitchItAI/claude-plugin`, then `/plugin install pitchit@pitchit`.
 
    While the repository is private, Claude Code uses the GitHub sign-in already on your machine (for example `gh auth login`).
-2. Run `/mcp`, choose pitchit, and sign in. Your browser opens PitchIt's sign-in page: enter your email, then the code PitchIt emails you.
+2. Run `/mcp`, choose `plugin:pitchit:pitchit`, and sign in. Your browser opens PitchIt's sign-in page: enter your email, then the code PitchIt emails you.
 
 ## Install in Claude desktop or Cowork
 
@@ -36,7 +36,7 @@ The `pitchit` plugin connects Claude to your [PitchIt](https://pitchit.co.il) ac
 
 ## Try it
 
-- "What's new for me?"
+- "Any new jobs for me?" (or `/pitchit:find-jobs`)
 - "Brief me on <a company>."
 - "Where do I stand?"
 

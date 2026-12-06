@@ -55,7 +55,7 @@ Until #2213 ships, `find-jobs` builds the job page link from `jobId` and the can
 | my profile | CV and "what I'm looking for" | `pitchit_get_my_profile` |
 | what I want | wants stated in this conversation | not stored; asked every time, profile as the default |
 | job | one listing | `jobId` |
-| what's new | added in the last 24 hours | `postedWithin: Last24Hours`, sorted best match |
+| new jobs | added in the last 24 hours | `postedWithin: Last24Hours`, sorted best match |
 | fit, match | how well a job fits the CV | `matchScore.score`; Strong 70 and up, Good 45 and up |
 | apply | send my CV, nothing else | in 0.1 a link; in PitchIt the job lands at stage `Sent` |
 | applied elsewhere | applied outside PitchIt | `pitchit_add_journey_job` |
@@ -71,7 +71,7 @@ Until #2213 ships, `find-jobs` builds the job page link from `jobId` and the can
 ### `find-jobs`
 
 - **Get me started.** If PitchIt is not connected, say how to connect in the client the user is in. If the profile has no CV, give the link to upload it in PitchIt (the CV upload tool is #2216). Otherwise say back what the profile shows (titles, seniority, skills, location, what they're looking for) and ask what they want: deal-breakers, kind of company, next step. The user may share a CV, talk, or both.
-- **What's new for me.** Last 24 hours, best match first. Each job: company, title, match band, one line on why it fits, and the PitchIt link. Jobs that break a stated want are left out, and the user is told how many and why. When the last 24 hours have no jobs (on the free plan new jobs arrive 24 hours late, [#2085](https://github.com/PitchItAI/PitchIt/issues/2085)), say so and show the 24 hours before them instead, so the last 48 hours in all. `postedWithin` has no 48-hour value, so the skill asks for `LastWeek` and keeps the jobs whose posted date (`postedAt`, else `addedAt`) is within the last 48 hours.
+- **New jobs for me.** Last 24 hours, best match first. Each job: company, title, match band, one line on why it fits, and the PitchIt link. Jobs that break a stated want are left out, and the user is told how many and why. When the last 24 hours have no jobs (on the free plan new jobs arrive 24 hours late, [#2085](https://github.com/PitchItAI/PitchIt/issues/2085)), say so and show the 24 hours before them instead, so the last 48 hours in all. `postedWithin` has no 48-hour value, so the skill asks for `LastWeek` and keeps the jobs whose posted date (`postedAt`, else `addedAt`) is within the last 48 hours.
 - **Apply.** Gives the job's PitchIt link and says applying happens there with the CV only.
 
 ### `company-brief`
@@ -127,9 +127,9 @@ README.md                                        install and connect, Claude Cod
 Lanes used in this repo: **Live** (a real Claude client against the real PitchIt MCP, read only), **Live write** (the same, with a yes for each write), **Static** (a check of the files; nothing runs).
 
 1. **A user installs the plugin and reaches their PitchIt data.** Lane: Live. Cases:
-   - Claude Code: add the marketplace, install the plugin, connect PitchIt; "what's new for me" returns jobs.
-   - Claude desktop or Cowork: add the plugin, connect PitchIt under its Connectors; "what's new for me" returns jobs.
-2. **"What's new for me" lists jobs from the last 24 hours, best match first,** each with company, title, match band, a why-it-fits line, and a link that opens that job's page in PitchIt. Lane: Live.
+   - Claude Code: add the marketplace, install the plugin, connect PitchIt; "any new jobs for me?" returns jobs.
+   - Claude desktop or Cowork: add the plugin, connect PitchIt under its Connectors; "any new jobs for me?" returns jobs.
+2. **"Any new jobs for me?" lists jobs from the last 24 hours, best match first,** each with company, title, match band, a why-it-fits line, and a link that opens that job's page in PitchIt. Lane: Live.
 3. **When the last 24 hours hold no jobs, the user is told so and shown the jobs from the 24 hours before,** not an empty list, and no job in that list is older than 48 hours. Lane: Live. Case: a search narrowed until the last 24 hours return nothing.
 4. **"Get me started" meets the user where they are.** Lane: Live. Cases:
    - profile with a CV: says back what the profile shows and asks what they want;
@@ -155,3 +155,4 @@ Risk: reversible
 
 DoD approved by stas-vi, 2026-12-06
 DoD bullet 6 amended at stas-vi's request, 2026-12-06: people you know there, with and without Claude in Chrome.
+DoD bullets 1 and 2 amended at stas-vi's request, 2026-12-06: the asking phrase is "any new jobs for me?", because "what's new for me" can mean news or anything else.

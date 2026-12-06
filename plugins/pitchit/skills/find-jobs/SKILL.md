@@ -1,6 +1,6 @@
 ---
 name: find-jobs
-description: Use when a job seeker asks what jobs are new for them, wants to find or search jobs, says "get me started", "what's new for me", "anything for me today", shares their CV or says what they want in a job, or asks to apply to a job, on PitchIt.
+description: Use when a job seeker asks about jobs on PitchIt - new jobs for them ("any new jobs for me?", "new jobs today"), finding or searching jobs, getting started with a job search, sharing their CV or what they want in a job, or applying to a job. Not for a "what's new" that names neither jobs nor PitchIt: that may be about news or anything else.
 ---
 
 # Find jobs
@@ -10,7 +10,7 @@ Finds jobs on PitchIt for the user and says why each one fits. PitchIt does the 
 ## Before anything
 
 Call `pitchit_get_my_profile`. If the PitchIt tools are missing or the call says the user is not signed in, say how to connect, then stop:
-- Claude Code: "Run `/mcp`, choose pitchit, and sign in. PitchIt emails you a code; signing in also creates your account."
+- Claude Code: "Run `/mcp`, choose `plugin:pitchit:pitchit`, and sign in. PitchIt emails you a code; signing in also creates your account."
 - Claude desktop or Cowork: "Open the pitchit plugin from Customize, then Plugins, go to its Connectors tab, and connect PitchIt. PitchIt emails you a code; signing in also creates your account."
 
 ## Get me started
@@ -19,7 +19,7 @@ Call `pitchit_get_my_profile`. If the PitchIt tools are missing or the call says
 2. **A CV is there:** say back in two to four lines what the profile shows: titles, seniority, main skills, location, what they are looking for.
 3. Ask what they want this time: deal-breakers (for example onsite, a city, company size), the kind of company, the next step they are after. The profile is the default; whatever they say in this conversation wins over it. Nothing they say is saved.
 
-## What's new for me
+## New jobs for me
 
 1. Call `pitchit_search_jobs` with `postedWithin: Last24Hours`, `sort: BestMatch`, `limit: 20`, plus the filters that match what the user said in this conversation (for example "no onsite" becomes `workArrangement: [Remote, Hybrid]`, "only in Haifa" becomes `city: [Haifa]`).
 2. **If it returns no jobs:** say so in one line: nothing new in the last 24 hours (on PitchIt's free plan, new jobs show up a day late). Then call it again with `postedWithin: LastWeek`, `sort: BestMatch` and the same filters, and keep only the jobs whose posted date (`postedAt`, else `addedAt`) is within 48 hours of now. A job with neither date is left out. Present those as the jobs from the 24 hours before. If none are left, say so and offer the last week.
