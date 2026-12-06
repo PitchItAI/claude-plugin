@@ -40,10 +40,10 @@ Skills name tools without the server prefix, because the prefix differs between 
 
 | Skill | Calls (all exist today) | Waits on PitchIt |
 |---|---|---|
-| `find-jobs` | `pitchit_get_my_profile`, `pitchit_search_jobs`, `pitchit_get_job` | [#2213](https://github.com/PitchItAI/PitchIt/issues/2213) job page link, [#2214](https://github.com/PitchItAI/PitchIt/issues/2214) save for later, [#2216](https://github.com/PitchItAI/PitchIt/issues/2216) CV upload |
+| `find-jobs` | `pitchit_get_my_profile`, `pitchit_search_jobs`, `pitchit_list_my_journey` (to leave out applied jobs), `pitchit_get_job` | [#2213](https://github.com/PitchItAI/PitchIt/issues/2213) job page link, [#2214](https://github.com/PitchItAI/PitchIt/issues/2214) save for later, [#2216](https://github.com/PitchItAI/PitchIt/issues/2216) CV upload |
 | `company-brief` | `pitchit_get_job`; web search and page fetch; Claude in Chrome when connected | none |
 | `my-applications` | `pitchit_list_my_journey`, `pitchit_set_journey_stage`, `pitchit_save_journey_note`, `pitchit_end_journey_application`, `pitchit_reopen_journey_application`, `pitchit_add_journey_job` | none |
-| apply (in `find-jobs`, `company-brief`) | `pitchit_get_job`, `pitchit_apply_with_cv` | [#2215](https://github.com/PitchItAI/PitchIt/issues/2215) apply with CV only (merged in PitchItAI/PitchIt#2218; not on production until a release) |
+| apply (in `find-jobs`, `company-brief`) | `pitchit_get_my_profile`, `pitchit_get_job`, `pitchit_list_my_journey`, `pitchit_apply_with_cv` | [#2215](https://github.com/PitchItAI/PitchIt/issues/2215) apply with CV only (merged in PitchItAI/PitchIt#2218; not on production until a release) |
 
 Until #2213 ships, `find-jobs` builds the job page link from `jobId` and the candidate app's route `/jobs/<source>/<id>` under `https://pitchit.co.il/app` (for example `Partner-4` becomes `https://pitchit.co.il/app/jobs/partner/4`). `app.pitchit.co.il` is the recruiter site, so it is not used. #2213 shipped the field as `pitchitJobPageUrl` (PitchItAI/PitchIt#2217, merged 2026-12-06); the skills use it when a result has it and keep building the link from `jobId` otherwise.
 
@@ -76,7 +76,7 @@ Until #2213 ships, `find-jobs` builds the job page link from `jobId` and the can
 
 ### `company-brief`
 
-Moved from the `hr` plugin in `stas-vi/claude-plugins` and made generic: no names, contacts or preferences of any one person. Same fixed sections in the same order every time, so briefs compare. Sources are cited; a page that cannot be opened says `not checked`, never a guess. It gives no verdict, score or recommendation: the brief informs and the user decides. Personal details never go into a search query. Ends with the apply link when the brief started from a PitchIt job.
+Moved from the `hr` plugin in `stas-vi/claude-plugins` and made generic: no names, contacts or preferences of any one person. Same fixed sections in the same order every time, so briefs compare. Sources are cited; a page that cannot be opened says `not checked`, never a guess. It gives no verdict, score or recommendation: the brief informs and the user decides. Personal details never go into a search query. When the brief started from a PitchIt job, it ends with where to apply, which asks nothing; the LinkedIn offer is its only question.
 
 The brief comes first, gathered in one round of lookups at the same time: PitchIt's copy of the job, and four web searches (funding, size and offices, the last 12 months of news, the Glassdoor rating). Glassdoor's own pages refuse automated reads, so the rating comes from search results or is `not checked`. When Claude in Chrome is connected, the brief ends with a one-line offer to look on the user's LinkedIn; on a yes, a second reply lists up to ten people the user knows at the company, read only from the user's own LinkedIn: direct connections first, then former colleagues who know someone key there. When it is not connected, the brief ends by saying how to get that list; when the user says no, nothing more happens. Asking "who do I know there" counts as the yes, and then the list comes inside the brief. It never clicks Connect, Message or Follow.
 
@@ -109,7 +109,7 @@ README.md                                        install and connect, Claude Cod
 
 ## Not in 0.1
 
-- Applying and CV upload from inside Claude: links to PitchIt until #2215 and #2216 ship.
+- CV upload from inside Claude: the plugin links to the profile page; PitchIt's one-time upload link (#2216) is not used yet.
 - Save for later: #2214.
 - "Not for me": the plugin has no step for it; within a conversation Claude leaves the job out on its own. Hiding similar jobs across searches may come later.
 - CV check against a job, interview prep.
