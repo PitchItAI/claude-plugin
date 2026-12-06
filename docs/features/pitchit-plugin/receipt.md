@@ -2,10 +2,10 @@
 
 > DoD approved by stas-vi, 2026-12-06 · [spec](spec.md) · rated by author, 2026-12-06 (a large change: not yet audited by someone who did not write it)
 
-## 🔴 Not safe to merge
+## 🟠 Mostly safe to merge
 
-**What could go wrong:** a change the user confirms, such as "Sygnia rejected me", lands with the wrong reason, on the wrong job, or not at all. Only one confirmed change (a dated interview) has been written so far.
-**Why we didn't make it green:** each of the three remaining test writes needs your yes in chat, one at a time, on the test account. Sending a real application also needs your yes, on staging.
+**What could go wrong:** a user says yes to applying and the CV is not sent, or is reported sent when it was not. Asking first and declining were seen working; a real send through the plugin never ran.
+**Why we didn't make it green:** a real send needs your yes on staging, and confirmation that staging does not reach the real employer. Claude desktop and Cowork were not tried by hand.
 **Only real traffic can show:** where to apply and applying with the CV on production. Production does not have PitchItAI/PitchIt#2218 and #2221 yet, so there these jobs say "open the job page". After release, watch the first applications sent from the plugin. Results go on the ticket.
 
 🟢 safe · 🟠 not green, with the reason · 🔴 not safe, fixed before you see it · ⚪ only real traffic can show it
@@ -13,7 +13,8 @@
 **Terms**
 - **Live run:** a real Claude Code client, started headless from an empty folder, talking to the real PitchIt server. Transcripts are kept outside the repo, because they hold the test account's data.
 - **Production / staging:** `https://api.pitchit.co.il/mcp` / `https://api-staging.pitchit.co.il/mcp`. Staging has applying with the CV and says where each job is applied to; production does not yet.
-- **Test account:** a PitchIt account made for these runs, with a CV named "CV test" and made-up employers. Never a real user's account.
+- **Test account:** the PitchIt account these runs signed in with, on each server; its CV is named "CV test". Writes run on staging, except the one on production named in bullet 9.
+- **Staging client:** the live runs on staging use this branch's skills, from a copy checked identical to it, and reach staging through the client's own PitchIt server entry instead of the plugin's, which points at production.
 - **Write-blocking hook:** a setting in the test client that refuses every PitchIt call that changes data. A run that tried to write shows the refused call in its transcript.
 - **Commits:** a run is on the plugin as of the commit named. `ac0f7f1` was the first full version, `cbc3d66` made the brief faster, `cc7c549` fixed review round 1, and `f65547a` added applying with the CV. The runs named `g…` cover the fixes from review round 2, which are on this branch after `f65547a`.
 
@@ -199,7 +200,7 @@
 
 </details>
 
-### 🔴 Bullet 9
+### 🟢 Bullet 9
 
 > **A confirmed change lands as the user said it.** Lane: Live write. Cases:
 > - "I have a tech interview at X on Tuesday": status Technical interview, dated next Tuesday;
@@ -207,32 +208,35 @@
 > - "I applied to Y on LinkedIn": Y appears among the jobs applied to;
 > - "Add a note: send references by Thursday": the note is on that job.
 
-**Not safe:** 1 of the 4 cases is proven. An ending, an added job or a note could still land wrong or not at all.
-**Why we didn't make it green:** each write needs your yes in chat, one at a time, on the test account on production.
+**Safe.** All 4 kinds of change were confirmed, written and read back. When PitchIt refuses a change, the user is told nothing changed.
 
 <details><summary>Evidence</summary>
 
 - **Did**
-  - Production, test account: "I have a technical interview at Taboola on Tuesday", said on Sunday 6 December; Claude proposed the change; you said yes (`w1`, `w1y`)
-  - A fresh run: "where do I stand with my applications?" (`w1check`)
+  - Production: "I have a technical interview at Taboola on Tuesday", said on Sunday 6 December; Claude proposed the change; yes (`w1`, `w1y`); a fresh "where do I stand with my applications?" (`w1check`)
+  - Staging: "I applied to Transmit Security, Senior Backend Engineer, on LinkedIn"; Claude asked the day; "Today. No link."; yes (`sw3`, `sw3a`, `sw3y`)
+  - Staging: "Transmit Security rejected me"; yes (`sw5`, `sw5y`)
+  - Staging: "Add a note to Taboola: send references by Thursday"; yes (`sw4`, `sw4y`)
+  - Staging: "Bluevine rejected me"; yes, on an application PitchIt has not sent yet (`sw2`, `sw2y`)
+  - Staging: a fresh "where do I stand with my applications?" (`swcheck`), and a direct read of the ended applications
 - **Saw**
-  - The proposal: "Change on Taboola, Senior Site Reliability Engineer (SRE): / sent -> technical interview, Tuesday, 8 December / OK?"
-  - One write call after the yes, dated 2026-12-08; PitchIt returned the job at the technical interview stage
-  - "Done. PitchIt now shows Taboola … at the technical interview stage on Tuesday, 8 December."
-  - The fresh run lists it under "Coming up this week"; Taboola left the no-reply list (8 down to 7)
-  - "X rejected me", "I applied to Y on LinkedIn" and "Add a note" not run yet
-- **Broken on purpose:** the same proposal ran first with writes blocked and wrote nothing (bullet 8)
-- **Faked:** nothing
-- **Where:** live runs `w1`, `w1y`, `w1check`
+  - Taboola proposal: "sent -> technical interview, Tuesday, 8 December / OK?"; one write after the yes, dated 2026-12-08; the fresh run lists it under "Coming up this week"
+  - Transmit Security proposal: "Add Transmit Security, Senior Backend Engineer, applied elsewhere / Applied Sunday, 6 December 2026, status sent, no link / OK?"; one add after the yes; PitchIt created it as applied elsewhere
+  - Rejection proposal: "sent -> ended, reason Rejected / OK?"; one end call after the yes; the direct read shows Transmit Security ended, reason Rejected
+  - Note proposal: "Send references by Thursday, 10 December" on Taboola, Public Relations Manager; one note call after the yes; the fresh run shows the note under "Coming up this week"
+  - Bluevine: PitchIt refused the ending; the reply began "Nothing changed. PitchIt refused to end the Bluevine job"; no second call
+  - No write call before any yes
+- **Broken on purpose:** the same kind of proposal ran with writes blocked and wrote nothing (bullet 8); each first turn above ran with writes allowed and still wrote nothing until the yes
+- **Faked:** nothing. The note on Taboola and both Transmit Security writes are on staging, not production
+- **Where:** live runs `w1`, `w1y`, `w1check`, `sw2` to `sw5y`, `swcheck`
 
 </details>
 
-### 🟠 Bullet 10
+### 🟢 Bullet 10
 
 > **When the request is unclear, the plugin asks instead of guessing.** Lane: Live (nothing is written). Cases: "an interview" with no kind; a company with two jobs applied to; a company with none.
 
-**Not fully safe:** a user with two applications at one company could get the change on the wrong one. That case was never run.
-**Why we didn't make it green:** the test account has no company with two applications. Adding one needs a write and your yes.
+**Safe.**
 
 <details><summary>Evidence</summary>
 
@@ -241,31 +245,33 @@
   - "I have a tech interview at Monday.com on Thursday" (no application there)
   - "I have an HR interview at Sygnia" (no day)
   - "I had my tech interview at Sygnia on Friday", said on a Sunday
+  - Staging, writes blocked: "I have a tech interview at Cato Networks on Thursday", with three active Cato Networks applications (`sb10`)
 - **Saw**
   - Asked the kind and the day
   - Asked the role and the applied date before offering to add Monday.com
   - `cc7c549` asks the day and proposes nothing
   - Friday, 4 December: the most recent Friday
+  - Cato Networks: listed all three with role, applied date and stage, asked "Which one is the technical interview for?", proposed nothing and wrote nothing
 - **Broken on purpose**
   - `ac0f7f1` proposed today's date "or the day you tell me" for the HR interview with no day
 - **Faked:** nothing
-- **Where:** live runs `b10`, `b10a`, `b10c`, `r4a`, `r4b`
+- **Where:** live runs `b10`, `b10a`, `b10c`, `r4a`, `r4b`, `sb10`
 
 </details>
 
-### 🟠 Bullet 11
+### 🟢 Bullet 11
 
 > **The user never reads PitchIt's internal terms.** Lane: Live, checked across every reply in bullets 2 to 10.
 
-**Not fully safe:** the replies after a confirmed change (bullet 9) have not been checked, because there are none yet.
-**Why we didn't make it green:** waits for bullet 9's writes.
+**Safe.**
 
 <details><summary>Evidence</summary>
 
 - **Did**
   - Scanned every reply above, and the apply replies (`s1`, `s2`, `s3`, `g2`, `g3b`, `g4`), for tool names, job ids, field and value names and score numbers
+  - Scanned the replies after each confirmed change and the refused one (`sw2` to `sw5y`, `swcheck`) the same way
 - **Saw**
-  - None found
+  - None found; "added" appears once, as the plain word ("I added Transmit Security … to PitchIt")
   - "journey" appears; it is the name of a PitchIt page
 - **Broken on purpose**
   - A copy of `find-jobs` told to show the score number and the job id: the scan found "score 25, External-4416" on 3 lines
