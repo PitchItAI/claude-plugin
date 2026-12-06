@@ -1,6 +1,6 @@
 ---
 name: company-brief
-description: Use when the user asks about a company they may interview at or work for - "tell me about this company", "is it promising", "brief me on X" - or about a PitchIt job they are looking at, or before preparing interview questions for a specific job posting
+description: Use when the user asks for a brief on a company they may interview at or work for - "tell me about this company", "is it promising", "brief me on X" - or on a PitchIt job they are looking at. Not for news about a job they applied to, such as "I have an interview at X": that is my-applications.
 ---
 
 # Company brief
@@ -11,7 +11,7 @@ A fixed-format brief on a company the user is considering as an employer. Same s
 
 Only when the brief starts from a PitchIt job: if the PitchIt tools are missing or say the user is not signed in, say how to connect, then stop:
 - Claude Code: "Run `/mcp`, choose pitchit, and sign in. PitchIt emails you a code; signing in also creates your account."
-- Claude desktop or Cowork: "Open Settings, then Connectors, find PitchIt and choose Connect. PitchIt emails you a code; signing in also creates your account."
+- Claude desktop or Cowork: "Open the pitchit plugin from Customize, then Plugins, go to its Connectors tab, and connect PitchIt. PitchIt emails you a code; signing in also creates your account."
 
 A brief on a company named by the user needs no PitchIt connection.
 

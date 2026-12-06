@@ -11,7 +11,7 @@ Finds jobs on PitchIt for the user and says why each one fits. PitchIt does the 
 
 Call `pitchit_get_my_profile`. If the PitchIt tools are missing or the call says the user is not signed in, say how to connect, then stop:
 - Claude Code: "Run `/mcp`, choose pitchit, and sign in. PitchIt emails you a code; signing in also creates your account."
-- Claude desktop or Cowork: "Open Settings, then Connectors, find PitchIt and choose Connect. PitchIt emails you a code; signing in also creates your account."
+- Claude desktop or Cowork: "Open the pitchit plugin from Customize, then Plugins, go to its Connectors tab, and connect PitchIt. PitchIt emails you a code; signing in also creates your account."
 
 ## Get me started
 
