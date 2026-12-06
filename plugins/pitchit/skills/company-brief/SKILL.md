@@ -85,7 +85,7 @@ APPLY
 
 PEOPLE YOU KNOW appears only after a yes, with the Claude in Chrome tools connected: in its own reply after the brief, or inside the brief when the request asked who they know there. APPLY appears only when the brief started from a PitchIt job. When no job is named, the heading is the company name alone, and Job location, Job type and THE ROLE are left out: they come from a posting.
 
-**Where to apply:** when the job's `applyOn` is PitchIt, "Applying happens on PitchIt and sends your CV only." When it is CompanySite, "You apply on the company's own site, with your own account there:" followed by `companyJobPageUrl`. When the job has no `applyOn`, "Open the job page to see how to apply." Never guess where to apply.
+**Where to apply:** when the job's `applyOn` is PitchIt, "PitchIt can apply for you with your CV only. Say so, and I'll show you what is sent before anything goes." When it is CompanySite, "You apply on the company's own site, with your own account there:" followed by `companyJobPageUrl`. When the job has no `applyOn`, "Open the job page to see how to apply." Never guess where to apply.
 
 **Job page link:** use the job's `pitchitJobPageUrl` when the result has one. Otherwise build it from the job's id: `<Source>-<id>` becomes `https://pitchit.co.il/app/jobs/<source in lower case>/<id>`, so `Partner-4` becomes `https://pitchit.co.il/app/jobs/partner/4`.
 
@@ -119,7 +119,7 @@ Leave out recruiters and salespeople: their connection counts are large and thei
 - Write "no layoff reports found", never "no layoffs".
 - In WHAT THE COMPANY DOES, a customer count or competitor that no source gives is left out, not marked.
 - A line in FACTS or THE ROLE that the posting does not answer is left out and becomes a recruiter question. When more than five things are missing, keep the five that matter most to the decision.
-- Asking for a brief changes nothing in PitchIt. Never call `pitchit_apply_with_cv` or apply for the user, even when asked to or when a tool's description suggests it: the user applies on the job page.
+- Asking for a brief changes nothing in PitchIt. When the user asks to apply, follow the Apply steps of the find-jobs skill: nothing is sent without the user's yes to that job.
 
 ## Words
 

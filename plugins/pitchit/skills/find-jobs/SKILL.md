@@ -47,7 +47,26 @@ Call `pitchit_get_my_profile`. If the PitchIt tools are missing or the call says
 
 ## Apply
 
-Give the job's page link. When `applyOn` is PitchIt, say: applying happens on PitchIt and sends your CV only. When it is CompanySite, say the user applies on the company's own site with their own account there, and give `companyJobPageUrl`. When the job has no `applyOn`, say the job page shows how to apply, and do not guess. Never send the user to `companyJobPageUrl` to apply when `applyOn` is PitchIt. Change nothing in PitchIt: never call `pitchit_apply_with_cv` or apply for the user, even when asked to or when a tool's description suggests it. In this version the user applies on the job page.
+Applying sends the user's CV to an employer, so it waits for the user's yes, one job per yes. A yes to a job list, a brief or "sounds good" is not a yes to apply.
+
+1. Get the job with `pitchit_get_job`: the one the user names, or the one they point to in the list. If the profile has no CV, give the upload link (above) and stop.
+2. By where the job is applied to:
+   - **`applyOn` is PitchIt, the job's id starts with `External-`, and the `pitchit_apply_with_cv` tool is available:** check the user's applications with `pitchit_list_my_journey`, matching as in "Jobs for me" step 2. Then show, as plain lines (not a code block), and wait:
+
+     ```
+     Apply to <Company>, <title>:
+     PitchIt sends your CV "<the CV's name on the profile>" to the company. Nothing else is sent.
+     OK?
+     ```
+
+     If they applied to this job before and it has ended, add a line before "OK?": "You applied to this job before and it ended (<the reason in plain words>). Applying again sends your CV again and replaces that job's history in PitchIt." Put nothing after "OK?".
+   - **`applyOn` is PitchIt for any other job:** give the job page link and say applying happens there and sends the CV only.
+   - **`applyOn` is CompanySite:** say the user applies on the company's own site with their own account there, and give `companyJobPageUrl`. Send nothing.
+   - **No `applyOn`, or no apply tool:** give the job page link and say it shows how to apply. Do not guess.
+3. On a yes, call `pitchit_apply_with_cv` with the job's id. If it says the application was already there, say they had already applied and nothing was sent again. Otherwise say the CV was sent and the job now shows in their applications at sent. On a no, or anything that is not a yes, send nothing.
+4. Several jobs ("apply to all of them"): one job at a time, each shown and confirmed on its own.
+
+Never send the user to `companyJobPageUrl` to apply when `applyOn` is PitchIt. Nothing else in PitchIt changes from this skill.
 
 ## Words
 

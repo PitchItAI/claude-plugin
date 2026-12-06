@@ -20,7 +20,7 @@ The flow comes from an event-storming pass over a job seeker's search (events, h
 |---|---|---|---|
 | Finding | get started, see what's new | `find-jobs` | core |
 | Judging | decide whether a company is worth it | `company-brief` | core |
-| Applying | apply to a job | inside `find-jobs` and `company-brief`: a link to PitchIt | supporting |
+| Applying | apply to a job | inside `find-jobs` (and `company-brief`, which hands over to it): PitchIt sends the CV on the user's yes | supporting |
 | Tracking | see where they stand, update a job's status | `my-applications` | core |
 
 The word "job" is what separates Finding from Tracking: in Finding a job is a listing (`jobId`, with a match score); in Tracking it is something the user applied to (`applicationId`, with a status). A job applied to outside PitchIt has no `jobId` at all.
@@ -43,7 +43,7 @@ Skills name tools without the server prefix, because the prefix differs between 
 | `find-jobs` | `pitchit_get_my_profile`, `pitchit_search_jobs`, `pitchit_get_job` | [#2213](https://github.com/PitchItAI/PitchIt/issues/2213) job page link, [#2214](https://github.com/PitchItAI/PitchIt/issues/2214) save for later, [#2216](https://github.com/PitchItAI/PitchIt/issues/2216) CV upload |
 | `company-brief` | `pitchit_get_job`; web search and page fetch; Claude in Chrome when connected | none |
 | `my-applications` | `pitchit_list_my_journey`, `pitchit_set_journey_stage`, `pitchit_save_journey_note`, `pitchit_end_journey_application`, `pitchit_reopen_journey_application`, `pitchit_add_journey_job` | none |
-| apply (in `find-jobs`, `company-brief`) | none | [#2215](https://github.com/PitchItAI/PitchIt/issues/2215) apply with CV only |
+| apply (in `find-jobs`, `company-brief`) | `pitchit_get_job`, `pitchit_apply_with_cv` | [#2215](https://github.com/PitchItAI/PitchIt/issues/2215) apply with CV only (merged in PitchItAI/PitchIt#2218; not on production until a release) |
 
 Until #2213 ships, `find-jobs` builds the job page link from `jobId` and the candidate app's route `/jobs/<source>/<id>` under `https://pitchit.co.il/app` (for example `Partner-4` becomes `https://pitchit.co.il/app/jobs/partner/4`). `app.pitchit.co.il` is the recruiter site, so it is not used. #2213 shipped the field as `pitchitJobPageUrl` (PitchItAI/PitchIt#2217, merged 2026-12-06); the skills use it when a result has it and keep building the link from `jobId` otherwise.
 
@@ -57,7 +57,7 @@ Until #2213 ships, `find-jobs` builds the job page link from `jobId` and the can
 | job | one listing | `jobId` |
 | jobs for me | open jobs posted in the last 30 days | `postedWithin: LastMonth`, sorted best match; "new today" narrows to `Last24Hours` |
 | fit, match | how well a job fits the CV | `matchScore.score`; Strong 70 and up, Good 45 and up |
-| apply | send my CV, nothing else | in 0.1 a link; in PitchIt the job lands at stage `Sent` |
+| apply | send my CV, nothing else | `pitchit_apply_with_cv` for a job PitchIt applies to; the job lands at stage `Sent` |
 | applied elsewhere | applied outside PitchIt | `pitchit_add_journey_job` |
 | my applied jobs, jobs I applied to | everything applied to | `pitchit_list_my_journey`; "My Journey" only as the app screen's name |
 | status | where a job I applied to stands | stage: `Sent`, `HrInterview`, `TechnicalInterview`, `HomeAssignment`, `FinalInterview`, `OfferReceived`, `Other` |
@@ -72,7 +72,7 @@ Until #2213 ships, `find-jobs` builds the job page link from `jobId` and the can
 
 - **Get me started.** If PitchIt is not connected, say how to connect in the client the user is in. If the profile has no CV, give the link to upload it in PitchIt (the CV upload tool is #2216). Otherwise say back what the profile shows (titles, seniority, skills, location, what they're looking for) and ask what they want: deal-breakers, kind of company, next step. The user may share a CV, talk, or both.
 - **Jobs for me.** Open jobs posted in the last 30 days, best match first, top 10, with an offer of the next 10. Each job: company, title, match band, how many days it has been open (from `postedAt`, else `addedAt`), one line on why it fits, where to apply (through PitchIt, or on the company's own site when `applyOn` says so), and the PitchIt link. Jobs the user already has in their applications are left out, and so are jobs that break a stated want; the user is told how many and why. "New today" narrows to the last 24 hours, "this week" to 7 days, "everything" drops the date limit.
-- **Apply.** Gives the job's PitchIt link and says applying happens there with the CV only.
+- **Apply.** When PitchIt applies for the job (`applyOn` PitchIt, an External job), proposes applying with the user's current CV, naming the job and the CV and saying only the CV is sent, and calls `pitchit_apply_with_cv` only on the user's yes, one job per yes. A job the user applied to before and that has ended is applied to again only after saying its PitchIt history for that job is replaced. A job applied to on the company's own site gets that link; a Partner job, or a job with no `applyOn`, gets the job page link. No CV: the upload link, and no apply. Without the apply tool (a PitchIt server from before #2218), the job page link.
 
 ### `company-brief`
 
@@ -145,7 +145,7 @@ Lanes used in this repo: **Live** (a real Claude client against the real PitchIt
     - "Add a note: send references by Thursday": the note is on that job.
 10. **When the request is unclear, the plugin asks instead of guessing.** Lane: Live (nothing is written). Cases: "an interview" with no kind; a company with two jobs applied to; a company with none.
 11. **The user never reads PitchIt's internal terms.** Lane: Live, checked across every reply in bullets 2 to 10.
-12. **Asking to apply gives the job's PitchIt link, says where to apply (through PitchIt, or the company's own site), and changes nothing in PitchIt.** Lane: Live.
+12. **Asking to apply to a job PitchIt applies to proposes sending the user's CV, names the job and the CV, and sends it only on a yes, one job per yes; a decline sends nothing; a job applied to on the company's own site gets that link and nothing is sent.** Lane: Live (staging until production has PitchItAI/PitchIt#2218 and #2221).
 13. **The plugin's files carry nothing personal: no name, email, phone, or company list of any one person.** Lane: Static.
 14. **A new user can install and connect from the README alone, in Claude Code and in Claude desktop or Cowork.** Lane: Live, following the README word for word in a clean profile.
 
@@ -157,4 +157,5 @@ DoD approved by stas-vi, 2026-12-06
 DoD bullet 6 amended at stas-vi's request, 2026-12-06: people you know there, with and without Claude in Chrome.
 DoD bullets 1 and 2 amended at stas-vi's request, 2026-12-06: the asking phrase is "any new jobs for me?", because "what's new for me" can mean news or anything else.
 DoD bullets 2, 3, 6 and 12 amended at stas-vi's request, 2026-12-06: jobs default to the last 30 days, top 10 with days open and an offer of more; applied jobs are left out (replacing the 48-hour fallback); LinkedIn is read only after the user says yes; where to apply follows `applyOn` (PitchItAI/PitchIt#2221).
+DoD bullet 12 amended at stas-vi's request, 2026-12-06: the plugin applies with the user's CV through PitchIt on the user's yes, one job per yes, instead of giving a link only.
 DoD bullet 6 amended at stas-vi's request, 2026-12-06: the brief is made faster. It comes first and offers LinkedIn at its end instead of asking before it, gathers in one round with no helper agents, and takes the Glassdoor rating from search results instead of opening Glassdoor's pages (which refused both live runs).
