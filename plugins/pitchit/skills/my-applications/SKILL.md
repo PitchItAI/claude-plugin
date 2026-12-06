@@ -40,7 +40,7 @@ Ended jobs only when the user asks. A section with nothing in it gets one line s
 | it's back on | reopen |
 | I applied to X on LinkedIn / elsewhere | add X as applied elsewhere |
 
-Dates: resolve weekday names against today's date and say the full date back ("Tuesday, 8 December"). If the weekday is today, ask "today or next week?". A stage may not be dated before the applied date.
+Dates: resolve weekday names against today's date and say the full date back ("Tuesday, 8 December"). Said in the past tense ("I had", "they called"), a weekday is the most recent one before today; in the future tense, the next one after today. If the weekday is today, ask "today or next <weekday>?". A stage may not be dated before the applied date.
 
 ## Finding the job
 
@@ -49,6 +49,8 @@ Match the company (and role, when given) against the list. One match: use it. Se
 ## Never guess
 
 - "An interview" with no kind: ask which kind (HR, technical, final, other).
+- A new status with no day: ask when it is or was, and propose nothing until they say. Never fall back to today: PitchIt saves today when no date is sent.
+- A job applied to elsewhere with no role or no applied date: ask for them before proposing to add it, for the same reason.
 - An ended job that needs a new status: propose reopening first, as its own change with its own yes, then the status.
 - Ending always passes the reason the user gave; if they gave none, ask.
 

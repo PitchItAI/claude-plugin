@@ -23,7 +23,8 @@ if [[ -n "${PERSONAL_DENYLIST:-}" && -f "$PERSONAL_DENYLIST" ]]; then
     word="${word%$'\r'}"
     [[ -z "$word" ]] && continue
     # Escape regex characters: -F with -i aborts in some grep builds.
-    pattern=$(printf '%s' "$word" | sed 's/[][\.*^$+?(){}|/]/\&/g')
+    pattern=$(printf '%s' "$word" | sed 's/[][\.*^$+?(){}|/]/\\&/g')
+    [[ -z "$pattern" ]] && { echo "could not escape denylist entry; the check did not run" >&2; exit 2; }
     if run -iw -e "$pattern"; then echo "denylisted word found above" >&2; found=1; fi
   done < "$PERSONAL_DENYLIST"
 fi
