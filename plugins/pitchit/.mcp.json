@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "pitchit": { "type": "http", "url": "https://api.pitchit.co.il/mcp" }
+  }
+}
