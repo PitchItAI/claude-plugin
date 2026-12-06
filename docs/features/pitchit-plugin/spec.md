@@ -76,7 +76,7 @@ Until #2213 ships, `find-jobs` builds the job page link from `jobId` and the can
 
 ### `company-brief`
 
-Moved from the `hr` plugin in `stas-vi/claude-plugins` and made generic: no names, contacts or preferences of any one person. Same fixed sections in the same order every time, so briefs compare. Sources are cited; a page that cannot be opened says `not checked`, never a guess. Personal details never go into a search query. Ends with the apply link when the brief started from a PitchIt job.
+Moved from the `hr` plugin in `stas-vi/claude-plugins` and made generic: no names, contacts or preferences of any one person. Same fixed sections in the same order every time, so briefs compare. Sources are cited; a page that cannot be opened says `not checked`, never a guess. It gives no verdict, score or recommendation: the brief informs and the user decides. Personal details never go into a search query. Ends with the apply link when the brief started from a PitchIt job.
 
 ### `my-applications`
 
@@ -118,6 +118,7 @@ README.md                                        install and connect, Claude Cod
 
 - **CI:** `claude plugin validate --strict` on every push and pull request.
 - **Live run:** a real Claude client, the real PitchIt connector, the requests in the DoD below, one by one. Reads are free to run. A write runs only with a yes for that write.
+- **Test account:** the live run uses a PitchIt test account, never a real user's account, because applications can be ended but not deleted. It runs DoD bullet 4's no-CV case first, before any CV is uploaded, so one account covers both cases.
 
 ## Definition of Done
 
@@ -150,4 +151,4 @@ Done when: merged
 Size: large
 Risk: reversible
 
-DoD approved by: not yet
+DoD approved by stas-vi, 2026-12-06
