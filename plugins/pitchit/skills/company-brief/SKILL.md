@@ -15,12 +15,16 @@ Only when the brief starts from a PitchIt job: if the PitchIt tools are missing 
 
 A brief on a company named by the user needs no PitchIt connection.
 
+## Ask before LinkedIn
+
+When the Claude in Chrome tools are connected, ask first, in one line, and wait for the answer: "Should I also look on your LinkedIn for people you know at <Company>? It only reads, and it takes a few minutes." Ask nothing when the user's request already asked who they know there: that is a yes. On a no, or any answer that is not a yes, skip "People you know there" and give the brief without that section.
+
 ## Gather
 
 1. **The job posting.** When the brief starts from a PitchIt job, call `pitchit_get_job` with its id and use that listing. Otherwise read the real posting page. Ashby pages render only a title: use `https://api.ashbyhq.com/posting-api/job-board/<company>` instead.
 2. **Web search**, three queries sent together: funding rounds and investors; headcount, founders and offices; news from the last 12 months including layoffs.
 3. **Glassdoor.** Open the company's Glassdoor page and read the rating.
-4. **People you know there**, only when the Claude in Chrome tools are connected. See "People you know" below. When they are not connected, skip this step: the brief comes without that section.
+4. **People you know there**, only when the Claude in Chrome tools are connected and the user said yes. See "People you know" below. Otherwise skip this step: the brief comes without that section.
 
 A page that cannot be opened is never guessed at: the matching output line says `not checked`. `not checked` is only for a page that failed, never for something the user did not give.
 
@@ -28,7 +32,7 @@ Keep the user's name and personal details out of every search query.
 
 ## Output
 
-The reply is the brief: nothing before it, at most one short line after it. Write it as plain text, not inside a code block, so its links can be clicked. Plain, short sentences. No tables. Short beats complete: leave a detail out rather than pad a line.
+The reply is the brief: nothing before it, at most one short line after it. The LinkedIn question, when it is asked, comes in its own reply before the brief. Write it as plain text, not inside a code block, so its links can be clicked. Plain, short sentences. No tables. Short beats complete: leave a detail out rather than pad a line.
 
 ```
 <Company>: <job title>
@@ -71,10 +75,12 @@ SOURCES
 - [title](url)
 
 APPLY
-<job page link>. Applying happens on PitchIt and sends your CV only.
+<job page link>. <Where to apply>
 ```
 
-PEOPLE YOU KNOW appears only when the Claude in Chrome tools are connected. Without them, leave the section out and end with one line: "Connect Claude in Chrome and ask again to see who you know there." APPLY appears only when the brief started from a PitchIt job. When no job is named, the heading is the company name alone, and Job location, Job type and THE ROLE are left out: they come from a posting.
+PEOPLE YOU KNOW appears only when the Claude in Chrome tools are connected and the user said yes. Without the tools, leave the section out and end with one line: "Connect Claude in Chrome and ask again to see who you know there." When the user said no, leave the section out and add nothing. APPLY appears only when the brief started from a PitchIt job. When no job is named, the heading is the company name alone, and Job location, Job type and THE ROLE are left out: they come from a posting.
+
+**Where to apply:** when the job's `applyOn` is PitchIt, "Applying happens on PitchIt and sends your CV only." When it is CompanySite, "You apply on the company's own site, with your own account there:" followed by `companyJobPageUrl`.
 
 **Job page link:** use the job's `pitchitJobPageUrl` when the result has one. Otherwise build it from the job's id: `<Source>-<id>` becomes `https://pitchit.co.il/app/jobs/<source in lower case>/<id>`, so `Partner-4` becomes `https://pitchit.co.il/app/jobs/partner/4`.
 
@@ -112,4 +118,4 @@ Leave out recruiters and salespeople: their connection counts are large and thei
 
 ## Words
 
-Never show tool names, job ids such as `Partner-4`, `jobId`, `matchScore` or other field names from PitchIt's tools.
+Never show tool names, job ids such as `Partner-4`, `jobId`, `matchScore`, `applyOn`, `CompanySite` or other field names from PitchIt's tools.

@@ -55,7 +55,7 @@ Until #2213 ships, `find-jobs` builds the job page link from `jobId` and the can
 | my profile | CV and "what I'm looking for" | `pitchit_get_my_profile` |
 | what I want | wants stated in this conversation | not stored; asked every time, profile as the default |
 | job | one listing | `jobId` |
-| new jobs | added in the last 24 hours | `postedWithin: Last24Hours`, sorted best match |
+| jobs for me | open jobs posted in the last 30 days | `postedWithin: LastMonth`, sorted best match; "new today" narrows to `Last24Hours` |
 | fit, match | how well a job fits the CV | `matchScore.score`; Strong 70 and up, Good 45 and up |
 | apply | send my CV, nothing else | in 0.1 a link; in PitchIt the job lands at stage `Sent` |
 | applied elsewhere | applied outside PitchIt | `pitchit_add_journey_job` |
@@ -71,14 +71,14 @@ Until #2213 ships, `find-jobs` builds the job page link from `jobId` and the can
 ### `find-jobs`
 
 - **Get me started.** If PitchIt is not connected, say how to connect in the client the user is in. If the profile has no CV, give the link to upload it in PitchIt (the CV upload tool is #2216). Otherwise say back what the profile shows (titles, seniority, skills, location, what they're looking for) and ask what they want: deal-breakers, kind of company, next step. The user may share a CV, talk, or both.
-- **New jobs for me.** Last 24 hours, best match first. Each job: company, title, match band, one line on why it fits, and the PitchIt link. Jobs that break a stated want are left out, and the user is told how many and why. When the last 24 hours have no jobs (on the free plan new jobs arrive 24 hours late, [#2085](https://github.com/PitchItAI/PitchIt/issues/2085)), say so and show the 24 hours before them instead, so the last 48 hours in all. `postedWithin` has no 48-hour value, so the skill asks for `LastWeek` and keeps the jobs whose posted date (`postedAt`, else `addedAt`) is within the last 48 hours.
+- **Jobs for me.** Open jobs posted in the last 30 days, best match first, top 10, with an offer of the next 10. Each job: company, title, match band, how many days it has been open (from `postedAt`, else `addedAt`), one line on why it fits, where to apply (through PitchIt, or on the company's own site when `applyOn` says so), and the PitchIt link. Jobs the user already has in their applications are left out, and so are jobs that break a stated want; the user is told how many and why. "New today" narrows to the last 24 hours, "this week" to 7 days, "everything" drops the date limit.
 - **Apply.** Gives the job's PitchIt link and says applying happens there with the CV only.
 
 ### `company-brief`
 
 Moved from the `hr` plugin in `stas-vi/claude-plugins` and made generic: no names, contacts or preferences of any one person. Same fixed sections in the same order every time, so briefs compare. Sources are cited; a page that cannot be opened says `not checked`, never a guess. It gives no verdict, score or recommendation: the brief informs and the user decides. Personal details never go into a search query. Ends with the apply link when the brief started from a PitchIt job.
 
-When Claude in Chrome is connected, the brief also lists up to ten people the user knows at the company, read only from the user's own LinkedIn: direct connections first, then former colleagues who know someone key there. When it is not connected, the brief comes without that section and says how to get it. It never clicks Connect, Message or Follow.
+When Claude in Chrome is connected and the user says yes to a one-line question, the brief also lists up to ten people the user knows at the company, read only from the user's own LinkedIn: direct connections first, then former colleagues who know someone key there. When it is not connected, the brief comes without that section and says how to get it; when the user says no, it comes without that section and says nothing more. Asking "who do I know there" counts as the yes. It never clicks Connect, Message or Follow.
 
 ### `my-applications`
 
@@ -129,13 +129,13 @@ Lanes used in this repo: **Live** (a real Claude client against the real PitchIt
 1. **A user installs the plugin and reaches their PitchIt data.** Lane: Live. Cases:
    - Claude Code: add the marketplace, install the plugin, connect PitchIt; "any new jobs for me?" returns jobs.
    - Claude desktop or Cowork: add the plugin, connect PitchIt under its Connectors; "any new jobs for me?" returns jobs.
-2. **"Any new jobs for me?" lists jobs from the last 24 hours, best match first,** each with company, title, match band, a why-it-fits line, and a link that opens that job's page in PitchIt. Lane: Live.
-3. **When the last 24 hours hold no jobs, the user is told so and shown the jobs from the 24 hours before,** not an empty list, and no job in that list is older than 48 hours. Lane: Live. Case: a search narrowed until the last 24 hours return nothing.
+2. **"Any jobs for me?" lists the 10 best-matching open jobs from the last 30 days, best match first,** each with company, title, match band, days open, a why-it-fits line, where to apply, and a link that opens that job's page in PitchIt, and offers the next 10 when there are more. Lane: Live.
+3. **Jobs the user already applied to are left out of the list,** and the user is told how many. Lane: Live. Case: a job from the list added as applied (bullet 9), then "any jobs for me?" again.
 4. **"Get me started" meets the user where they are.** Lane: Live. Cases:
    - profile with a CV: says back what the profile shows and asks what they want;
    - profile with no CV: gives the PitchIt link to upload one.
 5. **A want stated in the conversation removes jobs that break it,** and the user is told how many were left out and why. Lane: Live. Case: "no onsite jobs".
-6. **A company brief has the same sections in the same order every time, cites its sources, and marks pages it could not open as `not checked`.** Lane: Live. Cases: a company from a PitchIt job; a company named by the user that is not in PitchIt; with Claude in Chrome connected, the brief lists people the user knows there and clicks nothing that writes; without it, the brief comes without that section and says how to get it.
+6. **A company brief has the same sections in the same order every time, cites its sources, and marks pages it could not open as `not checked`.** Lane: Live. Cases: a company from a PitchIt job; a company named by the user that is not in PitchIt; with Claude in Chrome connected, the plugin asks before reading LinkedIn: on a yes the brief lists people the user knows there and clicks nothing that writes, on a no it has no such section; without Chrome, the brief comes without that section and says how to get it.
 7. **"Where do I stand" shows the jobs applied to with their status, what is coming up this week, and which have had no reply for 14 days or more.** Lane: Live.
 8. **Declining a proposed change leaves PitchIt unchanged.** Lane: Live (nothing is written). Cases, each proposed and declined, the journey read before and after: a status change, a note, ending an application, adding a job applied to elsewhere.
 9. **A confirmed change lands as the user said it.** Lane: Live write. Cases:
@@ -145,7 +145,7 @@ Lanes used in this repo: **Live** (a real Claude client against the real PitchIt
     - "Add a note: send references by Thursday": the note is on that job.
 10. **When the request is unclear, the plugin asks instead of guessing.** Lane: Live (nothing is written). Cases: "an interview" with no kind; a company with two jobs applied to; a company with none.
 11. **The user never reads PitchIt's internal terms.** Lane: Live, checked across every reply in bullets 2 to 10.
-12. **Asking to apply gives the job's PitchIt link and changes nothing in PitchIt.** Lane: Live.
+12. **Asking to apply gives the job's PitchIt link, says where to apply (through PitchIt, or the company's own site), and changes nothing in PitchIt.** Lane: Live.
 13. **The plugin's files carry nothing personal: no name, email, phone, or company list of any one person.** Lane: Static.
 14. **A new user can install and connect from the README alone, in Claude Code and in Claude desktop or Cowork.** Lane: Live, following the README word for word in a clean profile.
 
@@ -156,3 +156,4 @@ Risk: reversible
 DoD approved by stas-vi, 2026-12-06
 DoD bullet 6 amended at stas-vi's request, 2026-12-06: people you know there, with and without Claude in Chrome.
 DoD bullets 1 and 2 amended at stas-vi's request, 2026-12-06: the asking phrase is "any new jobs for me?", because "what's new for me" can mean news or anything else.
+DoD bullets 2, 3, 6 and 12 amended at stas-vi's request, 2026-12-06: jobs default to the last 30 days, top 10 with days open and an offer of more; applied jobs are left out (replacing the 48-hour fallback); LinkedIn is read only after the user says yes; where to apply follows `applyOn` (PitchItAI/PitchIt#2221).

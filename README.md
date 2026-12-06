@@ -4,8 +4,8 @@ Find what's new for you, judge whether it's worth it, and keep your applications
 
 The `pitchit` plugin connects Claude to your [PitchIt](https://pitchit.co.il) account. It has three skills:
 
-- **find-jobs:** the jobs added to PitchIt in the last 24 hours that match your CV, best match first, each with why it fits and a link to apply on PitchIt.
-- **company-brief:** a short brief on any company, in the same sections every time, with its sources, so you can compare companies and decide.
+- **find-jobs:** the open jobs on PitchIt that best match your CV, from the last 30 days, ten at a time, each with how long it has been open, why it fits, and where to apply.
+- **company-brief:** a short brief on any company, in the same sections every time, with its sources, so you can compare companies and decide. With Claude in Chrome connected, it can also look on your LinkedIn for people you know there, after asking you.
 - **my-applications:** where you stand with the jobs you applied to, and updates from plain speech, such as "I have a tech interview at X on Tuesday".
 
 ## What you need

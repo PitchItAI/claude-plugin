@@ -1,6 +1,6 @@
 ---
 name: find-jobs
-description: Use when a job seeker asks about jobs on PitchIt - new jobs for them ("any new jobs for me?", "new jobs today"), finding or searching jobs, getting started with a job search, sharing their CV or what they want in a job, or applying to a job. Not for a "what's new" that names neither jobs nor PitchIt: that may be about news or anything else.
+description: Use when a job seeker asks about jobs on PitchIt - jobs for them ("any jobs for me?", "any new jobs for me?", "new jobs today"), finding or searching jobs, getting started with a job search, sharing their CV or what they want in a job, or applying to a job. Not for a "what's new" that names neither jobs nor PitchIt: that may be about news or anything else.
 ---
 
 # Find jobs
@@ -19,28 +19,33 @@ Call `pitchit_get_my_profile`. If the PitchIt tools are missing or the call says
 2. **A CV is there:** say back in two to four lines what the profile shows: titles, seniority, main skills, location, what they are looking for.
 3. Ask what they want this time: deal-breakers (for example onsite, a city, company size), the kind of company, the next step they are after. The profile is the default; whatever they say in this conversation wins over it. Nothing they say is saved.
 
-## New jobs for me
+## Jobs for me
 
-1. Call `pitchit_search_jobs` with `postedWithin: Last24Hours`, `sort: BestMatch`, `limit: 20`, plus the filters that match what the user said in this conversation (for example "no onsite" becomes `workArrangement: [Remote, Hybrid]`, "only in Haifa" becomes `city: [Haifa]`).
-2. **If it returns no jobs:** say so in one line: nothing new in the last 24 hours (on PitchIt's free plan, new jobs show up a day late). Then call it again with `postedWithin: LastWeek`, `sort: BestMatch` and the same filters, and keep only the jobs whose posted date (`postedAt`, else `addedAt`) is within 48 hours of now. A job with neither date is left out. Present those as the jobs from the 24 hours before. If none are left, say so and offer the last week.
+1. Call `pitchit_search_jobs` with `postedWithin: LastMonth`, `sort: BestMatch`, `limit: 20`, plus the filters that match what the user said in this conversation (for example "no onsite" becomes `workArrangement: [Remote, Hybrid]`, "only in Haifa" becomes `city: [Haifa]`).
+   - "New today", "since yesterday": `postedWithin: Last24Hours`. "This week": `LastWeek`. "Everything", "any date": no `postedWithin`.
+2. Call `pitchit_list_my_journey`, following every page. Leave out jobs the user already has there: an entry whose `link` is the job's page link or its company page link, or whose company and role match the job. Say how many were left out, in one line.
 3. Leave out jobs that break a want the user stated in this conversation and that the filters could not express. Say how many were left out and why, in one line.
-4. List each job, best match first, as plain lines (no table):
+4. List the first 10 left, best match first, as plain lines (no table):
 
    ```
    <Company>: <title>
-   <Band> match. <one line on why it fits, from the job and the profile>
+   <Band> match. Open <N> days. <one line on why it fits, from the job and the profile>
+   <Where to apply>
    <job page link>
    ```
 
-   The band is PitchIt's match band in plain words, for example "Strong match", "Good match", "Partial match". Never show the score number.
-5. If more jobs exist beyond the first page, say so and offer more.
+   - **Band:** PitchIt's match band in plain words, for example "Strong match", "Good match", "Partial match". Never show the score number.
+   - **Open N days:** days from the job's posted date (`postedAt`, else `addedAt`) to today; "Open today" for 0 days, "Open 1 day" for 1. A job with neither date gets no "Open" part.
+   - **Where to apply:** when `applyOn` is PitchIt, "Apply through PitchIt". When it is CompanySite, "Apply on the company's site (you need your own account there)" and give `companyJobPageUrl` after the job page link.
+5. If there are more jobs (more than 10 left, or a `nextCursor`), end with one line: "There are more matches. Want the next 10?" On a yes, show the next 10, reading the next page with `cursor` when needed.
+6. If no jobs are left, say so in one line and offer a wider search: a longer period, or fewer filters.
 
 **Job page link:** use the job's `pitchitJobPageUrl` when the result has one. Otherwise build it from the job's id: `<Source>-<id>` becomes `https://pitchit.co.il/app/jobs/<source in lower case>/<id>`, so `Partner-4` becomes `https://pitchit.co.il/app/jobs/partner/4`.
 
 ## Apply
 
-Give the job's page link and say: applying happens on PitchIt and sends your CV only. Change nothing in PitchIt.
+Give the job's page link. When `applyOn` is PitchIt, say: applying happens on PitchIt and sends your CV only. When it is CompanySite, say the user applies on the company's own site with their own account there, and give `companyJobPageUrl`. Never send the user to `companyJobPageUrl` to apply when `applyOn` is PitchIt. Change nothing in PitchIt.
 
 ## Words
 
-Speak the user's words. Never show: tool names, job ids such as `Partner-4`, `jobId`, `matchScore`, score numbers, `Last24Hours`, `LastWeek`, `BestMatch`, or any other field or value name from PitchIt's tools. Say "the last 24 hours", "best match first", "Good match".
+Speak the user's words. Never show: tool names, job ids such as `Partner-4`, `jobId`, `matchScore`, score numbers, `Last24Hours`, `LastWeek`, `LastMonth`, `BestMatch`, `applyOn`, `CompanySite`, or any other field or value name from PitchIt's tools. Say "the last 30 days", "best match first", "Good match", "apply on the company's site".
