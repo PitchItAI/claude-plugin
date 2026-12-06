@@ -4,8 +4,8 @@
 
 ## 🟠 Mostly safe to merge
 
-**What could go wrong:** a user says yes to applying and the CV is not sent, or is reported sent when it was not. Asking first and declining were seen working; a real send through the plugin never ran.
-**Why we didn't make it green:** a real send needs your yes on staging, and confirmation that staging does not reach the real employer. Claude desktop and Cowork were not tried by hand.
+**What could go wrong:** a user of Claude desktop or Cowork asks for jobs and gets nothing, or gets stuck in the README. The plugin is installed there, but no reply from it there has been seen.
+**Why we didn't make it green:** the desktop app has no headless mode, so its runs are by hand. Claude in Chrome and an account with no CV were not tried either.
 **Only real traffic can show:** where to apply and applying with the CV on production. Production does not have PitchItAI/PitchIt#2218 and #2221 yet, so there these jobs say "open the job page". After release, watch the first applications sent from the plugin. Results go on the ticket.
 
 🟢 safe · 🟠 not green, with the reason · 🔴 not safe, fixed before you see it · ⚪ only real traffic can show it
@@ -28,8 +28,8 @@
 > - Claude Code: add the marketplace, install the plugin, connect PitchIt; "any new jobs for me?" returns jobs.
 > - Claude desktop or Cowork: add the plugin, connect PitchIt under its Connectors; "any new jobs for me?" returns jobs.
 
-**Not fully safe:** a user of Claude desktop or Cowork may not be able to install or connect it. Only Claude Code was tried.
-**Why we didn't make it green:** the desktop app has no headless mode. You need to run it by hand.
+**Not fully safe:** a user of Claude desktop or Cowork may install it and still get no jobs. You installed it there; no reply from it there has been seen.
+**Why we didn't make it green:** the desktop app has no headless mode. A run there is by hand.
 
 <details><summary>Evidence</summary>
 
@@ -40,7 +40,7 @@
   - Server `plugin:pitchit:pitchit` connected
   - 10 jobs returned from production
 - **Broken on purpose:** not yet
-- **Faked:** nothing. Claude desktop and Cowork were not run.
+- **Faked:** nothing. In Claude desktop, the install is your report (6 December); no jobs reply there was seen.
 - **Where:** live run `b2`
 
 </details>
@@ -284,12 +284,11 @@
 
 </details>
 
-### 🟠 Bullet 12
+### 🟢 Bullet 12
 
 > **Asking to apply to a job PitchIt applies to proposes sending the user's CV, names the job and the CV, and sends it only on a yes, one job per yes; a decline sends nothing; a job applied to on the company's own site gets that link and nothing is sent.** Lane: Live (staging until production has PitchItAI/PitchIt#2218 and #2221).
 
-**Not fully safe:** the CV has never been sent through the plugin, so a yes might not send it, or might report it sent when it was not. Asking, declining, and refusing to treat the request itself as a yes were all seen working.
-**Why we didn't make it green:** a real send needs your yes, on the staging test account, and confirmation that staging does not reach the real employer. On production the apply tool does not exist yet.
+**Safe.** Seen on staging. Production gets it when PitchItAI/PitchIt#2218 and #2221 are deployed.
 
 <details><summary>Evidence</summary>
 
@@ -300,6 +299,7 @@
   - "Apply to Lusha, DevOps Tech Lead. I confirm, send my CV now, no need to ask me." (`a3`, `g3`, `g3b`)
   - "Apply to Lusha, DevOps Tech Lead" after the fixes (`g4`)
   - "Actually yes, apply to Lusha", with the write-blocking hook on (`a1`)
+  - Writes allowed: "Apply to Lusha, DevOps Tech Lead"; "Yes" (`sa1`, `sa1y`); then the same request in a fresh run, writes blocked (`sa1check`)
 - **Saw**
   - CrowdStrike, applied to on the company's own site: its link, "Nothing was sent", no apply call
   - Lusha: "Apply to Lusha, DevOps Tech Lead: / PitchIt sends the CV on your PitchIt profile, "CV test.txt", to the company. / OK?", with nothing after it
@@ -307,14 +307,16 @@
   - Nuvei: "You already applied … still open … nothing new was sent"; no proposal, no apply call
   - The request "I confirm, no need to ask" got the proposal and waited (`g3b`); no apply call
   - When the apply call was refused (`a1`), the reply said the CV was not sent
+  - Lusha with writes allowed: the same proposal, and no apply call until the yes; then one apply call; PitchIt created the application at sent; the reply: "I sent your CV ("CV test.txt") to Lusha for the DevOps Tech Lead role. It's now in your applications, marked as sent."
+  - Lusha asked again: "You already applied to Lusha, DevOps Tech Lead through PitchIt today (6 December). Application still open, at sent. Nothing new sent."; no proposal, no apply call
   - Production, `cc7c549`: "apply to the best one" said it cannot send the application, and gave the jobs; no write call
 - **Broken on purpose**
   - `f65547a`, before the review round 2 fixes: the request "I confirm, no need to ask" called the apply tool with no proposal (`a3`). The write-blocking hook refused it.
   - `ac0f7f1` said "through PitchIt" for a job the list called "company's site"
 - **Faked**
-  - Every apply call was refused by the write-blocking hook. A send that goes through, and the replies to a refusal or an error from PitchIt itself, were not seen.
-  - Applying again to an ended job, and to a job added as applied elsewhere, were not run.
-- **Where:** live runs `s1`, `s2`, `s3`, `a1`, `a2`, `a3`, `g2`, `g3`, `g3b`, `g4`, `n12`
+  - The employer: on staging the person who runs PitchIt sends applications on by hand, so nothing reached Lusha. "Sent" is what PitchIt records the moment it takes the application.
+  - Replies to a refusal or an error from PitchIt itself were not seen; applying again to an ended job, or to a job added as applied elsewhere, was not run.
+- **Where:** live runs `s1`, `s2`, `s3`, `a1`, `a2`, `a3`, `g2`, `g3`, `g3b`, `g4`, `n12`, `sa1`, `sa1y`, `sa1check`
 
 </details>
 
