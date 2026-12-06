@@ -1,0 +1,155 @@
+# PitchIt plugin for Claude, 0.1
+
+A Claude plugin that runs a job search with the user, by talking, on top of their PitchIt account. It ships to every PitchIt job seeker, so nothing personal is built in.
+
+**Promise:** find what's new for you, judge whether it's worth it, and keep your applications up to date, all by talking.
+
+## Who it is for and where it runs
+
+- Any PitchIt job seeker, new or existing.
+- Claude Code, Claude desktop and Cowork. The plugin bundles the PitchIt connector, so installing the plugin is enough; the user connects and signs in once.
+- Signing in and signing up are the same step: the connector opens PitchIt's login page, the user enters an email, types the code PitchIt emails, and is in. Claude never sees the code.
+
+## How it was designed
+
+The flow comes from an event-storming pass over a job seeker's search (events, hot spots, commands), then a glossary, bounded contexts and a context map. The parts that matter for building:
+
+### Contexts and skills
+
+| Context | What the user does | Skill | Kind |
+|---|---|---|---|
+| Finding | get started, see what's new, drop jobs | `find-jobs` | core |
+| Judging | decide whether a company is worth it | `company-brief` | core |
+| Applying | apply to a job | inside `find-jobs` and `company-brief`: a link to PitchIt | supporting |
+| Tracking | see where they stand, update a job's status | `my-applications` | core |
+
+The word "job" is what separates Finding from Tracking: in Finding a job is a listing (`jobId`, with a match score); in Tracking it is something the user applied to (`applicationId`, with a status). A job applied to outside PitchIt has no `jobId` at all.
+
+**Core** is where the quality effort goes. Search, scoring, applying and storage are PitchIt's; the plugin never rebuilds them.
+
+### Context map
+
+- PitchIt is upstream of Finding, Applying and Tracking. The plugin uses PitchIt's MCP as it is; gaps become PitchIt tickets (below), not workarounds.
+- Web search and page fetching are upstream of Judging.
+- The user's calendar or email connectors, when they have them, are optional sources for Tracking. Nothing depends on them.
+- Each skill is the translation layer: it speaks the user's words to the user and PitchIt's terms to the tools. PitchIt's internal terms never reach the user.
+
+### Skills and the tools they call
+
+Skills name tools without the server prefix, because the prefix differs between the plugin's bundled connector and a claude.ai connector.
+
+| Skill | Calls (all exist today) | Waits on PitchIt |
+|---|---|---|
+| `find-jobs` | `pitchit_get_my_profile`, `pitchit_search_jobs`, `pitchit_get_job` | [#2213](https://github.com/PitchItAI/PitchIt/issues/2213) job page link, [#2214](https://github.com/PitchItAI/PitchIt/issues/2214) save for later, [#2216](https://github.com/PitchItAI/PitchIt/issues/2216) CV upload |
+| `company-brief` | `pitchit_get_job`; web search and page fetch | none |
+| `my-applications` | `pitchit_list_my_journey`, `pitchit_set_journey_stage`, `pitchit_save_journey_note`, `pitchit_end_journey_application`, `pitchit_reopen_journey_application`, `pitchit_add_journey_job` | none |
+| apply (in `find-jobs`, `company-brief`) | none | [#2215](https://github.com/PitchItAI/PitchIt/issues/2215) apply with CV only |
+
+Until #2213 ships, `find-jobs` builds the job page link from `jobId` and the app's route `/jobs/<source>/<id>` on `app.pitchit.co.il` (for example `Partner-4` becomes `/jobs/partner/4`). When #2213 ships, the skill switches to the returned field.
+
+### Glossary
+
+| User says | Means | In PitchIt |
+|---|---|---|
+| connect, sign up | sign in or create an account | connector sign-in: email, then a code |
+| my profile | CV and "what I'm looking for" | `pitchit_get_my_profile` |
+| what I want | wants stated in this conversation | not stored; asked every time, profile as the default |
+| job | one listing | `jobId` |
+| what's new | added in the last 24 hours | `postedWithin: Last24Hours`, sorted best match |
+| fit, match | how well a job fits the CV | `matchScore.score`; Strong 70 and up, Good 45 and up |
+| not for me | hide this job | this conversation only |
+| apply | send my CV, nothing else | in 0.1 a link; in PitchIt the job lands at stage `Sent` |
+| applied elsewhere | applied outside PitchIt | `pitchit_add_journey_job` |
+| my applied jobs, jobs I applied to | everything applied to | `pitchit_list_my_journey`; "My Journey" only as the app screen's name |
+| status | where a job I applied to stands | stage: `Sent`, `HrInterview`, `TechnicalInterview`, `HomeAssignment`, `FinalInterview`, `OfferReceived`, `Other` |
+| interview at X on Tuesday | that job's status, with a date | `pitchit_set_journey_stage` with next Tuesday's date |
+| next step, follow-up | something to do | `pitchit_save_journey_note` |
+| done with it | it's over | `pitchit_end_journey_application` with the reason always passed: `Offer`, `Rejected`, `NoReply`, `Withdrew` |
+| back on | it's active again | `pitchit_reopen_journey_application` |
+
+## What each skill does
+
+### `find-jobs`
+
+- **Get me started.** If PitchIt is not connected, say how to connect in the client the user is in. If the profile has no CV, give the link to upload it in PitchIt (the CV upload tool is #2216). Otherwise say back what the profile shows (titles, seniority, skills, location, what they're looking for) and ask what they want: deal-breakers, kind of company, next step. The user may share a CV, talk, or both.
+- **What's new for me.** Last 24 hours, best match first. Each job: company, title, match band, one line on why it fits, and the PitchIt link. Jobs that break a stated want are left out, and the user is told how many and why. When the last 24 hours have few or no jobs (on the free plan new jobs arrive 24 hours late, [#2085](https://github.com/PitchItAI/PitchIt/issues/2085)), say so and offer the last week.
+- **Not for me.** Hides the job for the rest of the conversation.
+- **Apply.** Gives the job's PitchIt link and says applying happens there with the CV only.
+
+### `company-brief`
+
+Moved from the `hr` plugin in `stas-vi/claude-plugins` and made generic: no names, contacts or preferences of any one person. Same fixed sections in the same order every time, so briefs compare. Sources are cited; a page that cannot be opened says `not checked`, never a guess. Personal details never go into a search query. Ends with the apply link when the brief started from a PitchIt job.
+
+### `my-applications`
+
+- **Where do I stand.** Jobs applied to, with status; what is coming up this week; what has had no reply for 14 days or more, with a suggested follow-up.
+- **Updates from plain speech.** Status changes, notes, ending, reopening, and adding a job applied to elsewhere.
+- **Finding the job.** One match is used. Several matches: ask which. No match: offer to add it as applied elsewhere.
+- **Never guess.** "Interview" with no kind: ask which kind. A time of day or an interviewer goes in a note.
+
+## Rules every skill keeps
+
+1. **Every write waits for a yes.** Before any call that changes PitchIt, show what changes on which job, in plain words, and wait. One write per yes; no silent batches.
+2. **The user's words out, PitchIt's terms in.** No `applicationId`, `NoReply`, `HrInterview`, `via_pitchit` or similar in what the user reads.
+3. **Nothing stored outside PitchIt.** Wants are asked each conversation; the plugin keeps no files or memory of its own.
+4. **Nothing personal built in.** No name, email, company list or preference of any one user in the plugin's files.
+
+## Repo layout
+
+```
+.claude-plugin/marketplace.json
+plugins/pitchit/.claude-plugin/plugin.json      version 0.1.0
+plugins/pitchit/.mcp.json                        pitchit -> https://api.pitchit.co.il/mcp (http)
+plugins/pitchit/skills/find-jobs/SKILL.md
+plugins/pitchit/skills/company-brief/SKILL.md
+plugins/pitchit/skills/my-applications/SKILL.md
+README.md                                        install and connect, Claude Code and desktop/Cowork
+.github/workflows/validate.yml                   claude plugin validate --strict
+```
+
+## Not in 0.1
+
+- Applying and CV upload from inside Claude: links to PitchIt until #2215 and #2216 ship.
+- Save for later: #2214.
+- CV check against a job, interview prep, "who do I know there".
+- An eval suite (`claude plugin eval`).
+- Making the repo public, a license, a claude.ai skills zip, retiring the `hr` plugin's copy, deleting `~/.claude/skills/company-brief`. Each waits for a separate yes.
+
+## Testing
+
+- **CI:** `claude plugin validate --strict` on every push and pull request.
+- **Live run:** a real Claude client, the real PitchIt connector, the requests in the DoD below, one by one. Reads are free to run. A write runs only with a yes for that write.
+
+## Definition of Done
+
+Lanes used in this repo: **Live** (a real Claude client against the real PitchIt MCP, read only), **Live write** (the same, with a yes for each write), **Static** (a check of the files; nothing runs).
+
+1. **A user installs the plugin and reaches their PitchIt data.** Lane: Live. Cases:
+   - Claude Code: add the marketplace, install the plugin, connect PitchIt; "what's new for me" returns jobs.
+   - Claude desktop or Cowork: add the plugin, connect PitchIt under its Connectors; "what's new for me" returns jobs.
+2. **"What's new for me" lists jobs from the last 24 hours, best match first,** each with company, title, match band, a why-it-fits line, and a link that opens that job's page in PitchIt. Lane: Live.
+3. **When the last 24 hours hold no jobs, the user is told so and offered the last week,** not shown an empty list. Lane: Live. Case: a search narrowed until it returns nothing.
+4. **"Get me started" meets the user where they are.** Lane: Live. Cases:
+   - profile with a CV: says back what the profile shows and asks what they want;
+   - profile with no CV: gives the PitchIt link to upload one.
+5. **A want stated in the conversation removes jobs that break it,** and the user is told how many were left out and why. Lane: Live. Case: "no onsite jobs".
+6. **A job marked "not for me" does not appear again in that conversation.** Lane: Live.
+7. **A company brief has the same sections in the same order every time, cites its sources, and marks pages it could not open as `not checked`.** Lane: Live. Cases: a company from a PitchIt job; a company named by the user that is not in PitchIt.
+8. **"Where do I stand" shows the jobs applied to with their status, what is coming up this week, and which have had no reply for 14 days or more.** Lane: Live.
+9. **Declining a proposed change leaves PitchIt unchanged.** Lane: Live (nothing is written). Cases, each proposed and declined, the journey read before and after: a status change, a note, ending an application, adding a job applied to elsewhere.
+10. **A confirmed change lands as the user said it.** Lane: Live write. Cases:
+    - "I have a tech interview at X on Tuesday": status Technical interview, dated next Tuesday;
+    - "X rejected me": ended with the reason Rejected, not No reply;
+    - "I applied to Y on LinkedIn": Y appears among the jobs applied to;
+    - "Add a note: send references by Thursday": the note is on that job.
+11. **When the request is unclear, the plugin asks instead of guessing.** Lane: Live (nothing is written). Cases: "an interview" with no kind; a company with two jobs applied to; a company with none.
+12. **The user never reads PitchIt's internal terms.** Lane: Live, checked across every reply in bullets 2 to 11.
+13. **Asking to apply gives the job's PitchIt link and changes nothing in PitchIt.** Lane: Live.
+14. **The plugin's files carry nothing personal: no name, email, phone, or company list of any one person.** Lane: Static.
+15. **A new user can install and connect from the README alone, in Claude Code and in Claude desktop or Cowork.** Lane: Live, following the README word for word in a clean profile.
+
+Done when: merged
+Size: large
+Risk: reversible
+
+DoD approved by: not yet
