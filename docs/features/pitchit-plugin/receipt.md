@@ -69,24 +69,27 @@
 
 </details>
 
-### 🟠 Bullet 3
+### 🟢 Bullet 3
 
 > **Jobs the user already applied to are left out of the list,** and the user is told how many. Lane: Live. Case: a job from the list added as applied (bullet 9), then "any jobs for me?" again.
 
-**Not fully safe:** a job the user added themselves as applied elsewhere could still show up in their list. Only jobs applied to through PitchIt have been seen left out.
-**Why we didn't make it green:** the planned case needs bullet 9's "applied elsewhere" write, which waits for your yes.
+**Safe.**
 
 <details><summary>Evidence</summary>
 
 - **Did**
   - Production: "any jobs for me?" with 9 applications on the account
   - Staging: "apply to the top job you'd show me", with Nuvei's top job already applied to
+  - Staging: "any jobs for me?" (`sb3a`); then "I applied to Crowdstrike, Principal Engineer (Hybrid, ISR), on their site today", yes (`sb3b`, `sb3by`); then "any jobs for me?" again in a fresh run (`sb3c`)
 - **Saw**
   - Production: "None of them are already in your applied jobs"; no listed job had been applied to, so nothing was left out
   - Staging: "I skipped Nuvei, Full Stack Team Leader, which ranked higher, because you already applied on 2 December"
-- **Broken on purpose:** not yet
+  - Before: Crowdstrike, Principal Engineer listed first; "I left out 2 jobs that are already in your applications"
+  - The add was saved with no link, so only the company and the role could match
+  - After: "Left out 3 jobs already in your applications: Nuvei, CrowdStrike Principal Engineer, Google SoC Test Lead."; the other two Crowdstrike jobs still listed
+- **Broken on purpose:** the same search before the add listed the job and counted 2, not 3
 - **Faked:** nothing
-- **Where:** live runs `b2`, `s1`
+- **Where:** live runs `b2`, `s1`, `sb3a`, `sb3b`, `sb3by`, `sb3c`
 
 </details>
 
