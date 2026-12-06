@@ -1,5 +1,48 @@
 # PitchIt for Claude
 
-A Claude plugin for job seekers on [PitchIt](https://pitchit.co.il): search live jobs matched to your PitchIt profile, and brief the companies you care about.
+Find what's new for you, judge whether it's worth it, and keep your applications up to date, all by talking.
 
-Work in progress.
+The `pitchit` plugin connects Claude to your [PitchIt](https://pitchit.co.il) account. It has three skills:
+
+- **find-jobs:** the jobs added to PitchIt in the last 24 hours that match your CV, best match first, each with why it fits and a link to apply on PitchIt.
+- **company-brief:** a short brief on any company, in the same sections every time, with its sources, so you can compare companies and decide.
+- **my-applications:** where you stand with the jobs you applied to, and updates from plain speech, such as "I have a tech interview at X on Tuesday".
+
+## What you need
+
+- A PitchIt account. Signing in through the plugin creates one: enter your email, then the code PitchIt emails you.
+- Claude Code, or the Claude desktop app (chat or Cowork).
+- While this repository is private, your GitHub account needs access to it.
+
+## Install in Claude Code
+
+1. Install the plugin:
+
+   ```
+   /plugin install pitchit --marketplace PitchItAI/claude-plugin
+   ```
+
+   Or in two steps: `/plugin marketplace add PitchItAI/claude-plugin`, then `/plugin install pitchit@pitchit`.
+
+   While the repository is private, Claude Code uses the GitHub sign-in already on your machine (for example `gh auth login`).
+2. Run `/mcp`, choose pitchit, and sign in. Your browser opens PitchIt's sign-in page: enter your email, then the code PitchIt emails you.
+
+## Install in Claude desktop or Cowork
+
+1. In the sidebar, open **Customize**, then **Plugins** (some versions show **Plugins** directly).
+2. Choose **Add**, then **Add marketplace**, and enter `PitchItAI/claude-plugin`. While the repository is private, connect your GitHub account when asked and give the Claude GitHub App access to it.
+3. Select **pitchit** and choose **Install**.
+4. Open the pitchit plugin, go to its **Connectors** tab, select PitchIt and connect it. Sign in on PitchIt's page: enter your email, then the code PitchIt emails you.
+
+## Try it
+
+- "What's new for me?"
+- "Brief me on <a company>."
+- "Where do I stand?"
+
+## Privacy
+
+- The plugin stores nothing of its own. Everything lives in your PitchIt account.
+- Claude never sees your sign-in code.
+- Every change to PitchIt waits for your yes, one change at a time.
+- Your name and personal details are never put into a web search.
