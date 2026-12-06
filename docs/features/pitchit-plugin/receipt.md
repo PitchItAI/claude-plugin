@@ -4,8 +4,8 @@
 
 ## 🔴 Not safe to merge
 
-**What could go wrong:** a change the user confirms, such as "I have a tech interview at Taboola on Tuesday", lands with the wrong date, on the wrong job, or not at all. No confirmed change has been written yet, so nothing shows the writes work.
-**Why we didn't make it green:** each of the four test writes needs your yes in chat, one at a time, on the test account. Sending a real application also needs your yes, on staging.
+**What could go wrong:** a change the user confirms, such as "Sygnia rejected me", lands with the wrong reason, on the wrong job, or not at all. Only one confirmed change (a dated interview) has been written so far.
+**Why we didn't make it green:** each of the three remaining test writes needs your yes in chat, one at a time, on the test account. Sending a real application also needs your yes, on staging.
 **Only real traffic can show:** where to apply and applying with the CV on production. Production does not have PitchItAI/PitchIt#2218 and #2221 yet, so there these jobs say "open the job page". After release, watch the first applications sent from the plugin. Results go on the ticket.
 
 🟢 safe · 🟠 not green, with the reason · 🔴 not safe, fixed before you see it · ⚪ only real traffic can show it
@@ -169,9 +169,10 @@
   - 9 applications, each with its status
   - "Coming up this week: nothing is scheduled"
   - 8 with no reply for 14 days or more, each with the days and a next step
+  - After the Taboola write: "Coming up this week" lists the technical interview on Tuesday, 8 December, and 7 have no reply
 - **Broken on purpose:** not yet
 - **Faked:** nothing
-- **Where:** live run `b7`
+- **Where:** live runs `b7`, `w1check`
 
 </details>
 
@@ -206,16 +207,23 @@
 > - "I applied to Y on LinkedIn": Y appears among the jobs applied to;
 > - "Add a note: send references by Thursday": the note is on that job.
 
-**Not safe:** no confirmed change has been written yet, so a status, an ending, an added job or a note could land wrong or not at all.
+**Not safe:** 1 of the 4 cases is proven. An ending, an added job or a note could still land wrong or not at all.
 **Why we didn't make it green:** each write needs your yes in chat, one at a time, on the test account on production.
 
 <details><summary>Evidence</summary>
 
-- **Did:** nothing yet. The Taboola change is proposed and waiting for your yes.
-- **Saw:** nothing yet
-- **Broken on purpose:** not yet
+- **Did**
+  - Production, test account: "I have a technical interview at Taboola on Tuesday", said on Sunday 6 December; Claude proposed the change; you said yes (`w1`, `w1y`)
+  - A fresh run: "where do I stand with my applications?" (`w1check`)
+- **Saw**
+  - The proposal: "Change on Taboola, Senior Site Reliability Engineer (SRE): / sent -> technical interview, Tuesday, 8 December / OK?"
+  - One write call after the yes, dated 2026-12-08; PitchIt returned the job at the technical interview stage
+  - "Done. PitchIt now shows Taboola … at the technical interview stage on Tuesday, 8 December."
+  - The fresh run lists it under "Coming up this week"; Taboola left the no-reply list (8 down to 7)
+  - "X rejected me", "I applied to Y on LinkedIn" and "Add a note" not run yet
+- **Broken on purpose:** the same proposal ran first with writes blocked and wrote nothing (bullet 8)
 - **Faked:** nothing
-- **Where:** live run `w1` (proposal only)
+- **Where:** live runs `w1`, `w1y`, `w1check`
 
 </details>
 
