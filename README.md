@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/PitchItAI/claude-plugin/actions/workflows/validate.yml"><img src="https://github.com/PitchItAI/claude-plugin/actions/workflows/validate.yml/badge.svg" alt="validate"></a>
+  <a href="https://github.com/PitchItAI/plugins/actions/workflows/validate.yml"><img src="https://github.com/PitchItAI/plugins/actions/workflows/validate.yml/badge.svg" alt="validate"></a>
   <img src="https://img.shields.io/badge/version-0.1.0-cc785c" alt="version 0.1.0">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1f1e1d" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/Claude%20Code-plugin-1f1e1d" alt="Claude Code plugin">
@@ -15,6 +15,8 @@
   <br>
   <sub>Redrawn from a real conversation on PitchIt's staging server with a test account; the companies and their details are made up. Nothing was sent: the plugin stops at "OK?".</sub>
 </p>
+
+This repository holds PitchIt's plugins for AI apps. The first one is for Claude, in [`claude/pitchit`](claude/pitchit).
 
 The `pitchit` plugin connects Claude to your [PitchIt](https://pitchit.co.il) account. It has three skills:
 
@@ -94,17 +96,17 @@ Everything active
 1. Install the plugin:
 
    ```
-   /plugin install pitchit --marketplace PitchItAI/claude-plugin
+   /plugin install pitchit --marketplace PitchItAI/plugins
    ```
 
-   Or in two steps: `/plugin marketplace add PitchItAI/claude-plugin`, then `/plugin install pitchit@pitchit`.
+   Or in two steps: `/plugin marketplace add PitchItAI/plugins`, then `/plugin install pitchit@pitchit`.
 
 2. Run `/mcp`, choose `plugin:pitchit:pitchit`, and sign in. Your browser opens PitchIt's sign-in page: enter your email, then the code PitchIt emails you.
 
 ## Install in Claude desktop or Cowork
 
 1. In the sidebar, open **Customize**, then **Plugins** (some versions show **Plugins** directly).
-2. Choose **Add**, then **Add marketplace**, and enter `PitchItAI/claude-plugin`.
+2. Choose **Add**, then **Add marketplace**, and enter `PitchItAI/plugins`.
 3. Select **pitchit** and choose **Install**.
 4. Open the pitchit plugin, go to its **Connectors** tab, select PitchIt and connect it. Sign in on PitchIt's page: enter your email, then the code PitchIt emails you.
 
@@ -127,4 +129,4 @@ The skills, scripts and docs in this repository are under the [MIT license](LICE
 
 ## Releasing a change
 
-Raise `version` in `plugins/pitchit/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` and the version badge at the top of this README with every change you release. `/plugin update` compares versions only: a new commit at the same version is not installed.
+Raise `version` in `claude/pitchit/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` and the version badge at the top of this README with every change you release. `/plugin update` compares versions only: a new commit at the same version is not installed.
