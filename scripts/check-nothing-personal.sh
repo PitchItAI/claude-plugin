@@ -3,7 +3,7 @@
 # LinkedIn profile links, or any word from an optional private denylist kept
 # outside the repo (PERSONAL_DENYLIST=path, one word or phrase per line).
 set -uo pipefail
-dir="${1:-plugins}"
+dir="${1:-claude}"
 found=0
 # grep exits 0 on a match, 1 on none; anything else means the check did not run.
 run() {
