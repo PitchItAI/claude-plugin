@@ -11,9 +11,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/demo.gif" alt="A conversation: 'any new jobs for me?' lists matched jobs with why each fits and where to apply; 'brief me on Bluevine' gives a fixed-format company brief; 'apply to the Bluevine one' shows what PitchIt will send and asks OK? before anything is sent." width="860">
+  <img src="docs/assets/demo.gif" alt="A conversation: 'any new jobs for me?' lists matched jobs with why each fits and where to apply; 'brief me on Semicolon Bank' gives a fixed-format company brief; 'apply to the Semicolon Bank one' shows what PitchIt will send and asks OK? before anything is sent." width="860">
   <br>
-  <sub>A real conversation on PitchIt's staging server with a test account and a made-up CV, trimmed and redrawn. Nothing was sent: the plugin stops at "OK?".</sub>
+  <sub>Redrawn from a real conversation on PitchIt's staging server with a test account; the companies and their details are made up. Nothing was sent: the plugin stops at "OK?".</sub>
 </p>
 
 The `pitchit` plugin connects Claude to your [PitchIt](https://pitchit.co.il) account. It has three skills:
