@@ -11,9 +11,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/demo.gif" alt="A conversation: 'any new jobs for me?' lists matched jobs with why each fits and where to apply; 'brief me on Semicolon Bank' gives a fixed-format company brief; 'apply to the Semicolon Bank one' shows what PitchIt will send and asks OK? before anything is sent." width="860">
+  <a href="docs/assets/promo.mp4"><img src="docs/assets/promo.gif" alt="A 30-second animation of a conversation with Claude. 'any new jobs for me?' brings four job cards, each with how well it matches. 'brief me on Semicolon Bank' builds a company brief section by section. A few short lines, such as 'interview at Kafkaesque Data on Tuesday' and 'where do I stand?', update a shelf of applications. 'apply to the Semicolon Bank one' puts a CV in an envelope and a card asks 'Send my-cv.pdf to Semicolon Bank?'. Nothing leaves until OK is pressed; then the card reads Sent." width="860"></a>
   <br>
-  <sub>Redrawn from a real conversation on PitchIt's staging server with a test account; the companies and their details are made up. Nothing was sent: the plugin stops at "OK?".</sub>
+  <sub>An animation, not a recording: the companies and their details are made up. Nothing is sent until you say OK. <a href="docs/assets/promo.mp4">The video file, with music</a>.</sub>
 </p>
 
 This repository holds PitchIt's plugins for AI apps. The first one is for Claude, in [`claude/pitchit`](claude/pitchit).
