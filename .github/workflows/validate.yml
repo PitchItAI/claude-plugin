@@ -13,14 +13,14 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - name: Nothing personal in the plugin
-        run: bash scripts/check-nothing-personal.sh plugins
+        run: bash scripts/check-nothing-personal.sh claude
       - name: Copies are identical
         run: |
-          cmp LICENSE plugins/pitchit/LICENSE
+          cmp LICENSE claude/pitchit/LICENSE
           connect() { grep -E '^- (Claude Code|Claude desktop or Cowork)' "$1"; }
           for s in company-brief my-applications; do
-            diff <(connect plugins/pitchit/skills/find-jobs/SKILL.md) <(connect plugins/pitchit/skills/$s/SKILL.md)
+            diff <(connect claude/pitchit/skills/find-jobs/SKILL.md) <(connect claude/pitchit/skills/$s/SKILL.md)
           done
       - run: npm install -g @anthropic-ai/claude-code
       - name: Marketplace and plugin are valid
-        run: claude plugin validate --strict . && claude plugin validate --strict plugins/pitchit
+        run: claude plugin validate --strict . && claude plugin validate --strict claude/pitchit
