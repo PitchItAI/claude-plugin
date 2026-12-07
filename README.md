@@ -11,18 +11,39 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/demo.gif" alt="A conversation: 'any new jobs for me?' lists matched jobs with why each fits and where to apply; 'brief me on Semicolon Bank' gives a fixed-format company brief; 'apply to the Semicolon Bank one' shows what PitchIt will send and asks OK? before anything is sent." width="860">
+  <img src="docs/assets/demo.gif" alt="An animation of one job search, told in short typed lines. 'any new jobs for me?' lists three matched jobs. 'brief me on Bobby Tables' shows a company brief with its sources. 'apply to the Bobby Tables one' asks 'Send my-cv.pdf to Bobby Tables?', and nothing is sent until 'OK'. The list of applications is then kept up to date from plain speech: an HR interview, a no from another company, an offer. 'I took the offer' ends it on 'Hired'. A line at the bottom moves through Find, Research, Apply, Interview, Offer and Hired." width="860">
   <br>
-  <sub>Redrawn from a real conversation on PitchIt's staging server with a test account; the companies and their details are made up. Nothing was sent: the plugin stops at "OK?".</sub>
+  <sub>An animation, not a recording. The companies and the story are made up: PitchIt keeps your job search in order, it does not promise a job. Nothing is sent to a company until you say OK.</sub>
 </p>
 
-This repository holds PitchIt's plugins for AI apps. The first one is for Claude, in [`claude/pitchit`](claude/pitchit).
+**PitchIt for Claude** brings your [PitchIt](https://pitchit.co.il) job search into Claude. You ask in plain words. Claude finds the jobs that match your CV, briefs you on a company, applies for you when you say yes, and keeps every application up to date until you take an offer.
 
-The `pitchit` plugin connects Claude to your [PitchIt](https://pitchit.co.il) account. It has three skills:
+## Quick start
 
-- **find-jobs:** the open jobs on PitchIt that best match your CV, from the last 30 days, ten at a time, each with how long it has been open, why it fits, and where to apply. For most jobs PitchIt applies to, it can send your CV there for you once you say yes to that job.
-- **company-brief:** a short brief on any company, in the same sections every time, with its sources, so you can compare companies and decide. With Claude in Chrome connected, it then offers to look on your LinkedIn for people you know there.
-- **my-applications:** where you stand with the jobs you applied to, and updates from plain speech, such as "I have a tech interview at X on Tuesday".
+In Claude Code:
+
+1. Install the plugin:
+
+   ```
+   /plugin install pitchit --marketplace PitchItAI/pitchit-plugins
+   ```
+
+2. Sign in: run `/mcp`, choose `plugin:pitchit:pitchit`, and sign in with your email and the code PitchIt emails you. Signing in creates your account if you have none.
+3. Ask: "Any new jobs for me?"
+
+In the Claude desktop app or Cowork, follow [Install in Claude desktop or Cowork](#install-in-claude-desktop-or-cowork). If a step does not work, see [If something goes wrong](#if-something-goes-wrong).
+
+## What you can ask
+
+| You say | What happens |
+|---|---|
+| "Any new jobs for me?" | You get the open jobs on PitchIt that best match your CV, from the last 30 days, ten at a time. Each comes with how long it has been open, why it fits, and where to apply. |
+| "Brief me on *company name*." | You get a short brief in the same sections every time, with its sources, so you can compare companies and decide. With Claude in Chrome connected, Claude then offers to look on your LinkedIn for people you know there. |
+| "Apply to the *company name* one." | For most jobs PitchIt applies to, Claude shows what will be sent and asks "OK?". Your CV goes only after you say yes to that job. For the other jobs you get the link to apply on the company's site. |
+| "Where do I stand?" | You see what is coming up this week, which applications have had no reply for 14 days or more, and everything still active. |
+| "I have a tech interview at X on Tuesday." | Your applications are updated from plain speech: an interview, a home assignment, a rejection, an offer, a note. Each change waits for your yes. |
+
+These come from the plugin's three skills: `find-jobs`, `company-brief` and `my-applications`. You can also call a skill by name, for example `/pitchit:find-jobs`.
 
 <details>
 <summary><b>Sample company brief</b> (made-up company)</summary>
@@ -88,8 +109,9 @@ Everything active
 
 ## What you need
 
-- A PitchIt account. Signing in through the plugin creates one: enter your email, then the code PitchIt emails you.
 - Claude Code, or the Claude desktop app (chat or Cowork).
+- A PitchIt account. Signing in through the plugin creates one: enter your email, then the code PitchIt emails you.
+- Your CV on your PitchIt profile, because PitchIt matches jobs to it. Upload it at https://pitchit.co.il/app/profile.
 
 ## Install in Claude Code
 
@@ -99,9 +121,14 @@ Everything active
    /plugin install pitchit --marketplace PitchItAI/pitchit-plugins
    ```
 
-   Or in two steps: `/plugin marketplace add PitchItAI/pitchit-plugins`, then `/plugin install pitchit@pitchit`.
+   Claude Code confirms that the plugin is installed. If it tells you to run `/reload-plugins`, run it.
 
-2. Run `/mcp`, choose `plugin:pitchit:pitchit`, and sign in. Your browser opens PitchIt's sign-in page: enter your email, then the code PitchIt emails you.
+   This one-line form needs Claude Code 2.1.275 or later. On an older version, use two steps: `/plugin marketplace add PitchItAI/pitchit-plugins`, then `/plugin install pitchit@pitchit`.
+
+   From a terminal, outside a Claude Code session, the same two steps are `claude plugin marketplace add PitchItAI/pitchit-plugins`, then `claude plugin install pitchit@pitchit`.
+
+2. Sign in: run `/mcp`, choose `plugin:pitchit:pitchit`, and sign in. Your browser opens PitchIt's sign-in page: enter your email, then the code PitchIt emails you.
+3. Check that it works: ask "Any new jobs for me?". You get a list of matched jobs, or a link to upload your CV if your profile has none.
 
 ## Install in Claude desktop or Cowork
 
@@ -109,12 +136,29 @@ Everything active
 2. Choose **Add**, then **Add marketplace**, and enter `PitchItAI/pitchit-plugins`.
 3. Select **pitchit** and choose **Install**.
 4. Open the pitchit plugin, go to its **Connectors** tab, select PitchIt and connect it. Sign in on PitchIt's page: enter your email, then the code PitchIt emails you.
+5. Check that it works: ask "Any new jobs for me?". You get a list of matched jobs, or a link to upload your CV if your profile has none.
 
-## Try it
+## If something goes wrong
 
-- "Any new jobs for me?" (or `/pitchit:find-jobs`)
-- "Brief me on <a company>."
-- "Where do I stand?"
+| What you see | What to do |
+|---|---|
+| Claude Code does not accept the install command | Your Claude Code is older than 2.1.275. Update it, or use the two steps under [Install in Claude Code](#install-in-claude-code). |
+| The plugin is installed but Claude does not seem to know PitchIt, or `/pitchit:find-jobs` is not offered | Run `/reload-plugins`, or start a new session. |
+| Claude tells you to connect or sign in | Do the sign-in step again. In Claude Code: `/mcp`, then `plugin:pitchit:pitchit`. In Claude desktop or Cowork: the plugin's **Connectors** tab. |
+| The code from PitchIt does not arrive | Look in your spam folder, then start the sign-in again to get a new code. |
+| Claude gives you a link to upload a CV instead of jobs | Your PitchIt profile has no CV. Upload it at https://pitchit.co.il/app/profile, then ask again. |
+
+## For Claude: helping someone set this up
+
+If someone gives you this README and asks for help, guide them like this:
+
+1. Ask which app they use: Claude Code, or the Claude desktop app (chat or Cowork). Follow only the install section for that app.
+2. Give one step at a time. Wait until they tell you what they see before you give the next step.
+3. The user types the `/plugin` and `/mcp` commands themselves. You cannot run them for the user.
+4. Sign-in happens in the user's browser, on PitchIt's page. Never ask for the code PitchIt emails them, and never ask them to paste it to you.
+5. Setup is done when "Any new jobs for me?" returns a list of jobs, or a link to upload a CV.
+6. When a step fails, use [If something goes wrong](#if-something-goes-wrong). If nothing there fits, say so plainly. Do not guess at a fix.
+7. After setup, the plugin's skills decide what you do. Nothing is sent to a company, and nothing in PitchIt changes, without the user's yes to that one change.
 
 ## Privacy
 
@@ -129,4 +173,4 @@ The skills, scripts and docs in this repository are under the [MIT license](LICE
 
 ## Releasing a change
 
-Raise `version` in `claude/pitchit/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` and the version badge at the top of this README with every change you release. `/plugin update` compares versions only: a new commit at the same version is not installed.
+Raise `version` in `claude/pitchit/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` and the version badge at the top of this README with every change you release. Claude Code decides whether to update by `version` alone: a new commit at the same version is not installed.
