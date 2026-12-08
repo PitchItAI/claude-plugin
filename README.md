@@ -1,13 +1,19 @@
 <p align="center">
-  <img src="docs/assets/banner.png" alt="PitchIt for Claude: jobs matched to your CV, a brief on any company, and your applications kept up to date. All by talking." width="100%">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/header-dark.png">
+    <img src="docs/assets/header-light.png" alt="PitchIt plugins" width="480">
+  </picture>
+</p>
+
+<p align="center">
+  Your job search, inside the AI app you already use.<br>
+  <sub>Available now for <b>Claude Code</b>, <b>Claude desktop</b> and <b>Cowork</b></sub>
 </p>
 
 <p align="center">
   <a href="https://github.com/PitchItAI/pitchit-plugins/actions/workflows/validate.yml"><img src="https://github.com/PitchItAI/pitchit-plugins/actions/workflows/validate.yml/badge.svg" alt="validate"></a>
-  <img src="https://img.shields.io/badge/version-0.1.0-cc785c" alt="version 0.1.0">
+  <a href="claude/pitchit/.claude-plugin/plugin.json"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FPitchItAI%2Fpitchit-plugins%2Fmain%2Fclaude%2Fpitchit%2F.claude-plugin%2Fplugin.json&amp;query=%24.version&amp;label=version&amp;color=cc785c" alt="version"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1f1e1d" alt="MIT license"></a>
-  <img src="https://img.shields.io/badge/Claude%20Code-plugin-1f1e1d" alt="Claude Code plugin">
-  <img src="https://img.shields.io/badge/Claude%20desktop%20%26%20Cowork-plugin-1f1e1d" alt="Claude desktop and Cowork plugin">
 </p>
 
 <p align="center">
@@ -16,7 +22,9 @@
   <sub>An animation, not a recording. The companies and the story are made up: PitchIt keeps your job search in order, it does not promise a job. Nothing is sent to a company until you say OK.</sub>
 </p>
 
-**PitchIt for Claude** brings your [PitchIt](https://pitchit.co.il) job search into Claude. You ask in plain words. Claude finds the jobs that match your CV, briefs you on a company, applies for you when you say yes, and keeps every application up to date until you take an offer.
+This repository holds PitchIt's plugins for AI apps. The first one is **PitchIt for Claude**, in [`claude/pitchit`](claude/pitchit). Everything below is about it.
+
+PitchIt for Claude brings your [PitchIt](https://pitchit.co.il) job search into Claude. You ask in plain words. Claude finds the jobs that match your CV, briefs you on a company, applies for you when you say yes, and keeps every application up to date until you take an offer.
 
 ## Quick start
 
@@ -173,4 +181,4 @@ The skills, scripts and docs in this repository are under the [MIT license](LICE
 
 ## Releasing a change
 
-Raise `version` in `claude/pitchit/.claude-plugin/plugin.json`, `.claude-plugin/marketplace.json` and the version badge at the top of this README with every change you release. Claude Code decides whether to update by `version` alone: a new commit at the same version is not installed.
+Raise `version` in `claude/pitchit/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` with every change you release. The version badge at the top of this README reads it from `plugin.json`. Claude Code decides whether to update by `version` alone: a new commit at the same version is not installed.
