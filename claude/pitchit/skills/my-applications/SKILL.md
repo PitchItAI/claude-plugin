@@ -1,6 +1,6 @@
 ---
 name: my-applications
-description: Use when a job seeker asks where they stand with the jobs they applied to, "my applied jobs", "jobs I applied to", or tells news about one - "I have an interview at X", "X rejected me", "I got an offer", a home assignment, no reply, a note or next step, or a job they applied to elsewhere such as LinkedIn - on PitchIt.
+description: Use when a job seeker asks where they stand with the jobs they applied to, "my applied jobs", "jobs I applied to", or tells news about one - "I have an interview at X", "X rejected me", "I got an offer", "I pulled out", "withdraw my application", a home assignment, no reply, a note or next step, or a job they applied to elsewhere such as LinkedIn - on PitchIt.
 ---
 
 # My applications
@@ -46,17 +46,23 @@ Dates: resolve weekday names against today's date and say the full date back ("T
 
 What "I pulled out" does depends on how the user applied.
 
+- **The job has already ended** (withdrawn, rejected, no reply or offer): say it already ended and why, in plain words, and propose nothing.
 - **Applied elsewhere** (a job the user added): end, reason Withdrew, proposed like any other change.
 - **Applied through PitchIt:** PitchIt may not have sent the application yet, and only then can it still be stopped. Show these lines, as plain lines (not a code block), and wait:
 
   ```
   Withdraw from <Company>, <role>:
-  If PitchIt has not sent your application yet, it is stopped: the company does not get your CV, and PitchIt deletes its copy.
+  If PitchIt has not sent your application yet, it is stopped: the company does not get your CV, PitchIt deletes its copy, and your PitchIt page link for this job stops working.
   If it was already sent, the company keeps your CV, and the job is only marked as withdrawn in your applications.
   OK?
   ```
 
-  On a yes, call `pitchit_withdraw_application`. If it answers that the application was already sent, call `pitchit_end_journey_application` with reason Withdrew: the same yes covers it. Then say which of the two happened. Never say an application was stopped, or that the company did not get the CV, unless the withdraw call says so.
+  On a yes, call `pitchit_withdraw_application`, then by its answer:
+  - **Withdrawn:** say the application was stopped before it reached the company.
+  - **Refused because the application was already sent:** call `pitchit_end_journey_application` with reason Withdrew; the same yes covers this one call. Say the CV had already gone, and the job is now marked as withdrawn.
+  - **Anything else** (nothing changed, an error, no answer): check the job again with `pitchit_list_my_journey` and say what it shows. Call nothing more without a new yes.
+
+  Never say an application was stopped, or that the company did not get the CV, unless the withdraw call says so.
 
 ## Finding the job
 
@@ -80,7 +86,7 @@ Change on <Company>, <role>:
 OK?
 ```
 
-One change per yes. If the user says no or changes the subject, change nothing. After a change, say what PitchIt now shows.
+One change per yes; the only exception is the one call named in "Pulling out". If the user says no or changes the subject, change nothing. After a change, say what PitchIt now shows.
 
 ## Words
 
