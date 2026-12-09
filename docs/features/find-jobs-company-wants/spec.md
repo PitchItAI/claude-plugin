@@ -1,6 +1,6 @@
 # find-jobs: wants about the company and about people the user knows there
 
-Status: draft, waiting for review.
+Status: approved by the user, 2026-12-10.
 
 ## Why
 
