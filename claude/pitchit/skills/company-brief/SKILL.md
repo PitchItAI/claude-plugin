@@ -94,7 +94,7 @@ PEOPLE YOU KNOW appears only after a yes, with the Claude in Chrome tools connec
 Read only, in the user's own LinkedIn, through Claude in Chrome. It is slow, and a wrong click shows the user's profile view to a stranger.
 
 1. **The user's former employers:** from their PitchIt profile when PitchIt is connected, otherwise from their own LinkedIn profile.
-2. **Direct connections:** LinkedIn people search, keyword the company name, with the first-degree filter, then with the second-degree filter. Scroll before reading.
+2. **Direct connections:** LinkedIn people search, keyword the company name, with the first-degree filter only. Never search second-degree connections: the list is too long to be useful. Scroll before reading.
 3. **Key company people:** the hiring manager, whoever held the role before, future peers, senior leaders. Six is enough.
 4. For each key person, open their mutual-connections link. Find it with the page search and click that element, never a guessed position: a miss opens the profile.
 5. On the mutual-connections page, type one former employer of the user in the search box. The result is the user's former colleagues who know that person. Repeat for each former employer.
@@ -103,7 +103,6 @@ Read only, in the user's own LinkedIn, through Claude in Chrome. It is slow, and
 Rank, at most ten names:
 1. Direct connections who work at the company now.
 2. Former colleagues who know a key company person. Reaching more key people ranks higher; a more senior or more relevant company person ranks higher.
-3. Everyone else, only to fill the list.
 
 Leave out recruiters and salespeople: their connection counts are large and their ties are weak. Every line names the person's role and the employer they share with the user, because only the user knows who they really worked with. Fewer than ten real names is fine: never pad the list. A key person or page that could not be checked is listed as `not checked`.
 
