@@ -23,6 +23,6 @@ jobs:
           done
       - name: README sample brief matches the skill
         run: bash scripts/check-sample-matches-skill.sh
-      - run: npm install -g @anthropic-ai/claude-code
+      - run: npm install -g @anthropic-ai/claude-code@2.1.337
       - name: Marketplace and plugin are valid
         run: claude plugin validate --strict . && claude plugin validate --strict claude/pitchit

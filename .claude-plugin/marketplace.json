@@ -1,7 +1,7 @@
 {
   "name": "pitchit",
   "owner": { "name": "PitchIt" },
-  "description": "PitchIt for Claude: find what's new for you, judge whether it's worth it, and keep your applications up to date, all by talking.",
+  "description": "PitchIt plugins: find jobs matched to your CV, get a brief on any company, apply, and keep your applications up to date, by asking.",
   "plugins": [
     {
       "name": "pitchit",
