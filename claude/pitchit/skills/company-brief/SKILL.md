@@ -19,8 +19,8 @@ A brief on a company named by the user needs no PitchIt connection.
 
 The brief comes first; LinkedIn is offered at its end, because reading LinkedIn takes minutes and the brief should not wait for it.
 
-- **Claude in Chrome tools connected:** end the brief with one line: "Want me to check your LinkedIn for people you know at <Company>? It only reads, and it takes a few minutes." On a yes, follow "People you know" below and reply with the PEOPLE YOU KNOW section alone. On a no, or any answer that is not a yes, do nothing more.
-- **The request already asked who they know there:** that is a yes. Gather the brief first, then follow "People you know", and give one reply with the section in it.
+- **Claude in Chrome tools connected:** end the brief with one line: "Want me to check your LinkedIn for people you know at <Company>? It only reads, and it can take a few minutes." On a yes, follow "People you know" below and reply with the PEOPLE YOU KNOW section alone. On a no, or any answer that is not a yes, do nothing more.
+- **The request already asked who they know there:** that is a yes. Write the brief first and end it with one line: "Checking your LinkedIn now. This can take a few minutes." Only then follow "People you know", and give the PEOPLE YOU KNOW section in its own reply. The brief never waits for LinkedIn.
 - **No Claude in Chrome tools:** end the brief with one line: "Connect Claude in Chrome and ask again to see who you know there."
 
 ## Gather
@@ -71,11 +71,6 @@ THE ROLE
 QUESTIONS FOR THE RECRUITER
 <Numbered, at most five. Each one is something the brief could not find, written as a question for the first call.>
 
-PEOPLE YOU KNOW AT <Company>
-1. <Name>, <their role, and the employer shared with the user>. Knows <company person, title>; <second person, title>.
-...
-No warm path to: <key company people with no former colleague in common>
-
 SOURCES
 - [title](url)
 
@@ -83,7 +78,7 @@ APPLY
 <job page link>. <Where to apply>
 ```
 
-PEOPLE YOU KNOW appears only after a yes, with the Claude in Chrome tools connected: in its own reply after the brief, or inside the brief when the request asked who they know there. APPLY appears only when the brief started from a PitchIt job. When no job is named, the heading is the company name alone, and Job location, Job type and THE ROLE are left out: they come from a posting.
+PEOPLE YOU KNOW is never part of the brief: it comes in its own reply after it, in the format under "People you know". APPLY appears only when the brief started from a PitchIt job. When no job is named, the heading is the company name alone, and Job location, Job type and THE ROLE are left out: they come from a posting.
 
 **Where to apply:** when the job's `applyOn` is PitchIt, its id starts with `External-` and the `pitchit_apply_with_cv` tool is available, "PitchIt can apply for you with your CV only. When you ask, I show you what is sent before anything goes." When `applyOn` is PitchIt for any other job, "Applying happens on the job page and sends your CV only." When it is CompanySite, "You apply on the company's own site, with your own account there:" followed by `companyJobPageUrl`. When the job has no `applyOn`, "Open the job page to see how to apply." Never guess where to apply. The APPLY line asks nothing, so the brief ends on one question at most: the LinkedIn line.
 
@@ -91,20 +86,37 @@ PEOPLE YOU KNOW appears only after a yes, with the Claude in Chrome tools connec
 
 ## People you know
 
-Read only, in the user's own LinkedIn, through Claude in Chrome. It is slow, and a wrong click shows the user's profile view to a stranger.
+Read only, in the user's own LinkedIn, through Claude in Chrome. Runs only after a yes, with the Claude in Chrome tools connected. It can take a few minutes, and the user was told so before it starts.
 
-1. **The user's former employers:** from their PitchIt profile when PitchIt is connected, otherwise from their own LinkedIn profile.
-2. **Direct connections:** LinkedIn people search, keyword the company name, with the first-degree filter only. Never search second-degree connections: the list is too long to be useful. Scroll before reading.
-3. **Key company people:** the hiring manager, whoever held the role before, future peers, senior leaders. Six is enough.
-4. For each key person, open their mutual-connections link. Find it with the page search and click that element, never a guessed position: a miss opens the profile.
-5. On the mutual-connections page, type one former employer of the user in the search box. The result is the user's former colleagues who know that person. Repeat for each former employer.
-6. Never click Connect, Message or Follow. Close the tab when done.
+1. **Search:** LinkedIn people search, keyword the company name, with the first-degree filter only. Scroll before reading.
+2. **Read the result list only:** each person's name and role. Open no other person's profile: a visit shows the user's profile view to a stranger. Keep only people who work at the company now.
+3. Never click Connect, Message or Follow. Close the tab when done.
 
-Rank, at most ten names:
-1. Direct connections who work at the company now.
-2. Former colleagues who know a key company person. Reaching more key people ranks higher; a more senior or more relevant company person ranks higher.
+**The field** is the job's field: R&D for a developer job, sales for a sales job. When no job is named, it is the user's own field: from what they said, from their PitchIt profile when PitchIt is connected, otherwise from their own LinkedIn profile.
 
-Leave out recruiters and salespeople: their connection counts are large and their ties are weak. Every line names the person's role and the employer they share with the user, because only the user knows who they really worked with. Fewer than ten real names is fine: never pad the list. A key person or page that could not be checked is listed as `not checked`.
+Order, at most ten names:
+1. People in the field, the most senior first. For an R&D job the VP R&D leads the list; for a sales job the VP Sales does.
+2. Everyone else at the company, in the order LinkedIn gave them. Seniority earns nothing outside the field: for an R&D job, a VP Sales ranks no higher than anyone else in this group.
+
+Nobody is left out for their field or their job: anyone at the company can help, recruiters and salespeople included. They only rank lower when they are outside the field. Fewer than ten real names is fine: never pad the list.
+
+```
+PEOPLE YOU KNOW AT <Company>
+1. <Name>, <their role>
+...
+```
+
+When the search finds nobody, the section has one line under its heading: "No direct connections." When the search page could not be read, that line is `not checked`, and no second-degree question is asked.
+
+**Fewer than three names:** end the section with one question: "Only <number> direct connections at <Company>. Want me to look at second-degree connections too?" With none: "Want me to look at second-degree connections?" Never search second-degree connections without a yes to that question, or the user asking for them: the list is long and slow to read. On a no, or any answer that is not a yes, do nothing more.
+
+On a yes, say "Checking second-degree connections now. This can take a few minutes." Then run the same search once with the second-degree filter. Read the result list only; open no profile and no mutual-connections page. Keep only people in the field who work at the company now, the most senior first, at most ten. Each line names the mutual connection LinkedIn shows on that result, because a second-degree name is only useful with the person who links the user to it; leave "Through" out when LinkedIn shows none.
+
+```
+SECOND-DEGREE CONNECTIONS AT <Company>
+1. <Name>, <their role>. Through <mutual connection>
+...
+```
 
 ## Rules
 
