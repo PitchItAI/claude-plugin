@@ -15,12 +15,12 @@ Only when the brief starts from a PitchIt job: if the PitchIt tools are missing 
 
 A brief on a company named by the user needs no PitchIt connection.
 
-## LinkedIn comes after the brief
+## LinkedIn
 
-The brief comes first; LinkedIn is offered at its end, because reading LinkedIn takes minutes and the brief should not wait for it.
+Reading LinkedIn takes a minute or more, so it runs only when the user asked for it. When they did not, the brief comes alone and LinkedIn is offered at its end.
 
-- **Claude in Chrome tools connected:** end the brief with one line: "Want me to check your LinkedIn for people you know at <Company>? It only reads, and it can take a few minutes." On a yes, follow "People you know" below and reply with the PEOPLE YOU KNOW section. On a no, or any answer that is not a yes, do nothing more.
-- **Claude in Chrome tools connected, and the request already asked who they know there:** that is a yes, so the question above is not asked. Write the brief first and end it with one line: "Checking your LinkedIn now. This can take a few minutes." Only then follow "People you know", and give the PEOPLE YOU KNOW section in its own reply. The brief never waits for LinkedIn.
+- **Claude in Chrome tools connected, and the request did not ask who they know there:** end the brief with one line: "Want me to check your LinkedIn for people you know at <Company>? It only reads, and it can take a few minutes." On a yes, follow "People you know" below and reply with the PEOPLE YOU KNOW section. On a no, or any answer that is not a yes, do nothing more.
+- **Claude in Chrome tools connected, and the request already asked who they know there:** that is a yes, so the question above is not asked. Finish Gather, then follow "People you know", and only then reply. That one reply holds the whole brief, a blank line, and the PEOPLE YOU KNOW section. The brief is written once, in that final reply, never in notes before or between the calls: the final reply is the part the user is sure to read. Never write "the brief is above".
 - **No Claude in Chrome tools**, whatever the request asked: end the brief with one line: "Connect Claude in Chrome and ask again to see who you know there." Never say LinkedIn is being checked.
 
 ## Gather
@@ -39,7 +39,7 @@ Keep the user's name and personal details out of every search query.
 
 ## Output
 
-The reply is the brief: nothing before it, at most one short line after it (the LinkedIn line above). Write it as plain text, not inside a code block, so its links can be clicked. Plain, short sentences. No tables. Short beats complete: leave a detail out rather than pad a line.
+The reply is the brief: nothing before it. After it comes at most one short line (the LinkedIn line above), or the PEOPLE YOU KNOW section when the request asked who the user knows there. Write it as plain text, not inside a code block, so its links can be clicked. Plain, short sentences. No tables. Short beats complete: leave a detail out rather than pad a line.
 
 ```
 <Company>: <job title>
@@ -71,7 +71,7 @@ APPLY
 <job page link>. <Where to apply>
 ```
 
-PEOPLE YOU KNOW is never part of the brief: it comes in its own reply after it, in the format under "People you know". APPLY appears only when the brief started from a PitchIt job. THE ROLE and the job type on the Office line come from a posting: with no posting they are left out. When no job is named, the heading is the company name alone. A job the user names by title alone, with no posting found, keeps its title in the heading and counts as no posting for the rest.
+PEOPLE YOU KNOW is not one of the brief's sections: it follows the brief, in the format under "People you know". It is in the same reply when the request asked who the user knows there, and in its own reply when the user said yes to the question. APPLY appears only when the brief started from a PitchIt job. THE ROLE and the job type on the Office line come from a posting: with no posting they are left out. When no job is named, the heading is the company name alone. A job the user names by title alone, with no posting found, keeps its title in the heading and counts as no posting for the rest.
 
 **A public company** has no Funding line. In its place is `- Public company: <stock exchange> since <year>`: no rounds, no total, no valuation.
 
@@ -81,7 +81,7 @@ PEOPLE YOU KNOW is never part of the brief: it comes in its own reply after it, 
 
 ## People you know
 
-Read only, in the user's own LinkedIn, through Claude in Chrome. Runs only after a yes, with the Claude in Chrome tools connected. It can take a few minutes, and the user was told so before it starts.
+Read only, in the user's own LinkedIn, through Claude in Chrome. Runs only after a yes, or when the request asked who the user knows there, and only with the Claude in Chrome tools connected. It can take a few minutes.
 
 1. **Search:** LinkedIn people search with two filters: first-degree connections, and "Current company" set to the company. Without the company filter the results include people who left years ago or only mention the company. When the filter does not offer the company, search by the company name as keyword instead, and keep only people whose result line names the company as where they work now. Scroll before reading.
 2. **Read the result list only:** each person's name and role. Open no other person's profile: a visit shows the user's profile view to a stranger.
