@@ -1,17 +1,18 @@
 # DoD receipt: find-jobs checks wants about the company and people known there (#20)
 
-> DoD approved by the user, 2026-12-10 · [spec](spec.md) · rated by author, 2026-12-10, at `daf92f6`
+> DoD approved by the user, 2026-12-10 · [spec](spec.md) · rated by author, 2026-12-10, at `daf92f6`; bullet 4 at `3e43022`
 
 ## 🟠 Mostly safe to merge
 
-**What could go wrong:** the user asks for jobs at small companies, waits a minute or more, and gets no word first that Claude is checking the web and how long it will take. In every test run, the line that should come before the checks was missing.
-**Why we didn't make it green:** the runs were made under a style rule that says to write nothing before tool calls. The plan chose that rule on purpose, to test exactly this line, and the line failed under it. Whether the line appears without that rule has not been run. After review round 2 the skill's wording for the line was made stronger and given a reason, and that wording has not been run yet. Each run reads PitchIt production and waits for the owner's yes.
+**What could go wrong:** a job that passes both a company want and the people want shows a line no run has shown yet, so a wrong name or count on it would reach the user unseen. Likewise a company with a reported layoff being left out was never seen.
+**Why we didn't make it green:** both depend on the owner's real job list and connections. In the first 10 companies of each run, no job passed both wants and no company had a confirmed layoff. Turning one up means more production reads and more minutes in the owner's browser.
 **Only real traffic can show:** nothing beyond the bullets below. After release, watch for users who stop the reply during the wait.
 
 🟢 safe · 🟠 not green, with the reason · 🔴 not safe, fixed before you see it · ⚪ only real traffic can show it
 
 **Terms**
 - **Run:** a fresh headless Claude Code session (`claude -p`) with this branch's plugin loaded (`--plugin-dir claude/pitchit`). It used real PitchIt production, read only (only the read tools were allowed, and every PitchIt write tool was blocked), real web search, and in R1 the owner's real LinkedIn through Claude in Chrome. Each run's full record was kept outside the repo, because it holds the owner's job search.
+- **R4on and R4off:** the friend's request with Chrome off, on `59f4e3f` and again on `3e43022`. R4on keeps the owner's terse-style plugin, which says to write nothing before tool calls; R4off turns it off for that run only.
 - **Runs, on commit `daf92f6`** (review round 2 later changed the skill text: the warning line, facts only some companies have, a browser that does not answer, the people count. Those changes have not been run): R5 "Any new jobs for me?" with Chrome off; R4 the friend's request with Chrome off; R2 no layoffs in the last 12 months, Chrome off; R3 only private companies, Chrome off; R1 the friend's request with Chrome on. The friend's request is "find me new jobs in <100 people companies as team lead where i know at least 1 person via linkedin".
 - **Record check:** a script that reads a run's record and lists its PitchIt calls, forbidden calls, web searches, browser calls, LinkedIn addresses, clicks, tab closing, and any text written before the first check.
 - Company and people names are left out of this file: they come from the owner's own job search.
@@ -92,24 +93,25 @@
 
 </details>
 
-### 🟠 Bullet 4
+### 🟢 Bullet 4
 
 > Before any check starts, the reply says what will be checked, that it comes from the web or LinkedIn and not PitchIt, and about how long; after 10 companies it shows the results and asks "Check 10 more companies?".
 
-**Not fully safe:** the second half holds. Every checking run stopped after 10 companies and asked "Check 10 more companies?". The first half failed: no run wrote the line before its first check. Each run said only in its final answer that the facts came from the web.
-**Why we didn't make it green:** the line was missing under the condition the plan chose to test it: a style rule that says to write nothing before tool calls. The skill text may be too weak. Its wording was made stronger and given a reason after review round 2, but that has not been run. Neither has a run without the style rule.
+**Safe.**
 
 <details><summary>Evidence</summary>
 
 - **Did**
-  - R4, R2, R3 and R1. The record check looked for any text written before the first web search or browser call.
+  - R4, R2, R3 and R1 on `daf92f6`, for the 10-company rounds
+  - R4on and R4off on `3e43022`, for the line before the checks. The record check looked for text written before the first web search or browser call.
 - **Saw**
-  - Text before the first check: none, in all 4 runs
-  - Each run checked 10 companies, then asked "Check 10 more companies?" at the end
-  - R1 also said how many matches were not yet checked: "47 more team lead matches"
+  - On `3e43022`, both runs: one line as the first thing in the reply, before the profile, search and applications calls, and before all 10 web searches. R4on: "PitchIt can't filter by company size, so I'll check each company on the web. Under a minute for the first 10 companies." R4off said the same in other words.
+  - Both runs: 3 PitchIt calls, 0 job opens, 0 writes, 10 web searches, about 50 seconds
+  - Each `daf92f6` run checked 10 companies, then asked "Check 10 more companies?"; R1 also said how many matches were not yet checked
 - **Broken on purpose**
-  - A planted record with text before its first web search: the record check reported that text. So an empty result in the runs is a real miss, not a blind check.
-- **Faked:** nothing
+  - The same two runs on `59f4e3f`, where the line was asked for only before the first web search: R4off wrote no line before its first check; R4on wrote one. On `daf92f6`, all 4 checking runs wrote none. So the line is missed when it is tied to the web search, and it shows when it opens the reply.
+  - A planted record with text before its first web search: the record check reported that text
+- **Faked:** nothing. One run each way, so a rare miss could still happen.
 - **Where:** run records, outside the repo; record check script, outside the repo
 
 </details>
