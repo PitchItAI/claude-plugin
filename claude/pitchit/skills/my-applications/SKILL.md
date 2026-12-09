@@ -35,12 +35,28 @@ Ended jobs only when the user asks. A section with nothing in it gets one line s
 | a time of day, an interviewer's name, a next step, a follow-up | a note |
 | rejected | end, reason Rejected |
 | never heard back, ghosted | end, reason No reply |
-| I pulled out, withdrew | end, reason Withdrew |
+| I pulled out, withdrew | withdraw: see "Pulling out" |
 | I took the offer | end, reason Offer |
 | it's back on | reopen |
 | I applied to X on LinkedIn / elsewhere | add X as applied elsewhere |
 
 Dates: resolve weekday names against today's date and say the full date back ("Tuesday, 8 December"). Said in the past tense ("I had", "they called"), a weekday is the most recent one before today; in the future tense, the next one after today. If the weekday is today, ask "today or next <weekday>?". A stage may not be dated before the applied date.
+
+## Pulling out
+
+What "I pulled out" does depends on how the user applied.
+
+- **Applied elsewhere** (a job the user added): end, reason Withdrew, proposed like any other change.
+- **Applied through PitchIt:** PitchIt may not have sent the application yet, and only then can it still be stopped. Show these lines, as plain lines (not a code block), and wait:
+
+  ```
+  Withdraw from <Company>, <role>:
+  If PitchIt has not sent your application yet, it is stopped: the company does not get your CV, and PitchIt deletes its copy.
+  If it was already sent, the company keeps your CV, and the job is only marked as withdrawn in your applications.
+  OK?
+  ```
+
+  On a yes, call `pitchit_withdraw_application`. If it answers that the application was already sent, call `pitchit_end_journey_application` with reason Withdrew: the same yes covers it. Then say which of the two happened. Never say an application was stopped, or that the company did not get the CV, unless the withdraw call says so.
 
 ## Finding the job
 
@@ -68,4 +84,4 @@ One change per yes. If the user says no or changes the subject, change nothing. 
 
 ## Words
 
-Never show: tool names, `applicationId`, `via_pitchit`, `added`, `NoReply`, `HrInterview`, `TechnicalInterview`, `HomeAssignment`, `FinalInterview`, `OfferReceived`, `Sent` as a code. Say "sent", "HR interview", "technical interview", "no reply", "applied through PitchIt", "applied elsewhere".
+Never show: tool names, `applicationId`, `via_pitchit`, `added`, `withdrawn`, `NoReply`, `HrInterview`, `TechnicalInterview`, `HomeAssignment`, `FinalInterview`, `OfferReceived`, `Sent` as a code. Say "sent", "HR interview", "technical interview", "no reply", "applied through PitchIt", "applied elsewhere".
