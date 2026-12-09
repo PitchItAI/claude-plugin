@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/demo.gif" alt="An animation of one job search, told in short typed lines. 'any new jobs for me?' lists three matched jobs. 'brief me on Bobby Tables' shows a company brief with its sources. 'apply to the Bobby Tables one' asks 'Send my-cv.pdf to Bobby Tables?', and nothing is sent until 'OK'. The list of applications is then kept up to date from plain speech: an HR interview, a no from another company, an offer. 'I took the offer' ends it on 'Hired'. A line at the bottom moves through Find, Research, Apply, Interview, Offer and Hired." width="860">
+  <img src="docs/assets/demo.gif" alt="An animation of one job search, told in short typed lines. 'any new jobs for me?' lists three matched jobs. 'brief me on Bobby Tables' shows a company brief. 'apply to the Bobby Tables one' asks 'Send my-cv.pdf to Bobby Tables?', and nothing is sent until 'OK'. The list of applications is then kept up to date from plain speech: an HR interview, a no from another company, an offer. 'I took the offer' ends it on 'Hired'. A line at the bottom moves through Find, Research, Apply, Interview, Offer and Hired." width="860">
   <br>
   <sub>An animation, not a recording. The companies and the story are made up: PitchIt keeps your job search in order, it does not promise a job. Nothing is sent to a company until you say OK.</sub>
 </p>
@@ -61,7 +61,7 @@ Northwind Pay: Senior Backend Engineer
 Checked: 7 December 2026
 
 IN SHORT
-Northwind Pay sells payment infrastructure to online marketplaces: payouts, currency conversion and fraud checks in one API. It raised a large round in 2025 and is hiring, and it got a new CEO this year. Joining now means a funded, growing company whose direction under new leadership is not yet clear.
+Northwind Pay sells payment infrastructure to online marketplaces: payouts, currency conversion and fraud checks in one API. It raised a large round in 2025 and is hiring, and a news site reports a new CEO this year. Joining now means a funded, growing company whose direction may be changing.
 
 FACTS
 - Founded: 2017
