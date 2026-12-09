@@ -103,6 +103,8 @@ PEOPLE YOU KNOW AT <Company>
 
 When the search finds nobody, the section has one line under its heading: "No direct connections." When the search page could not be read, that line is `not checked`, and no second-degree question is asked.
 
+**More than ten:** the list comes from the first page of results. When LinkedIn's result count is higher than the number of names listed, end the section with one question: "<number> more people you know work at <Company>. Want their names?" Leave the number out when LinkedIn shows no count. On a yes, read the following pages, at most three, and list those people in the same order under the same heading. On a no, or any answer that is not a yes, do nothing more.
+
 **Fewer than three names:** end the section with one question: "Only <number> direct connections at <Company>. Want me to look at second-degree connections too?" With one name, "Only 1 direct connection at <Company>." With none: "Want me to look at second-degree connections?" Never search second-degree connections without a yes to that question, or the user asking for them: the list is long and slow to read. On a no, or any answer that is not a yes, do nothing more.
 
 On a yes, say "Checking second-degree connections now. This can take a few minutes." Then run the same search once with the second-degree filter in place of the first-degree one. Read the result list only; open no profile and no mutual-connections page. Keep only people in the field, the most senior first, at most ten. Each line names the mutual connection LinkedIn shows on that result, because a second-degree name is only useful with the person who links the user to it; leave "Through" out when LinkedIn shows none.
