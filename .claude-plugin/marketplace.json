@@ -1,13 +1,13 @@
 {
   "name": "pitchit",
   "owner": { "name": "PitchIt" },
-  "description": "PitchIt for Claude: find what's new for you, judge whether it's worth it, and keep your applications up to date, all by talking.",
+  "description": "PitchIt plugins: find jobs matched to your CV, get a brief on any company, apply, and keep your applications up to date, by asking.",
   "plugins": [
     {
       "name": "pitchit",
       "source": "./claude/pitchit",
       "description": "Your PitchIt job search in Claude: new jobs matched to your CV, a fixed-format brief on any company, and your applications kept up to date by talking. Bundles the PitchIt connector.",
-      "version": "0.4.2",
+      "version": "0.4.3",
       "license": "MIT",
       "author": { "name": "PitchIt" },
       "category": "productivity"

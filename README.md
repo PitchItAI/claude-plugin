@@ -26,6 +26,8 @@ This repository holds PitchIt's plugins for AI apps. The first one is **PitchIt 
 
 PitchIt for Claude brings your [PitchIt](https://pitchit.co.il) job search into Claude. You ask in plain words. Claude finds the jobs that match your CV, briefs you on a company, applies for you when you say yes, and keeps every application up to date until you take an offer.
 
+Free for candidates, with a daily limit on requests. Jobs in Israel, for now. Applying sends your CV only, for now.
+
 ## Quick start
 
 In Claude Code:
@@ -108,7 +110,7 @@ Everything active
 
 ## What you need
 
-- Claude Code, or the Claude desktop app (chat or Cowork).
+- Claude Code, or the Claude desktop app (chat or Cowork). The plugin does not run on claude.ai in a browser or in the Claude mobile apps yet.
 - A PitchIt account. Signing in through the plugin creates one: enter your email, then the code PitchIt emails you.
 - Your CV on your PitchIt profile, because PitchIt matches jobs to it. Upload it at https://pitchit.co.il/app/profile.
 
@@ -147,6 +149,13 @@ Everything active
 | The code from PitchIt does not arrive | Look in your spam folder, then start the sign-in again to get a new code. |
 | Claude gives you a link to upload a CV instead of jobs | Your PitchIt profile has no CV. Upload it at https://pitchit.co.il/app/profile, then ask again. |
 
+## Uninstall
+
+- Claude Code: from a terminal, run `claude plugin uninstall pitchit@pitchit`.
+- Claude desktop or Cowork: open **Customize**, then **Plugins**, select **pitchit** and uninstall it.
+
+Uninstalling removes the plugin and its PitchIt connector from Claude. Your PitchIt account and applications stay. To delete your account, see PitchIt's [privacy policy](https://app.pitchit.co.il/privacy-policy).
+
 ## For Claude: helping someone set this up
 
 If someone gives you this README and asks for help, guide them like this:
@@ -165,11 +174,10 @@ If someone gives you this README and asks for help, guide them like this:
 - Claude never sees your sign-in code.
 - Every change to PitchIt, applying included, waits for your yes, one change at a time.
 - Your name and personal details are never put into a web search.
+- PitchIt's [privacy policy](https://app.pitchit.co.il/privacy-policy) and [terms of use](https://app.pitchit.co.il/terms-of-use) cover your PitchIt account.
 
 ## License
 
 The skills, scripts and docs in this repository are under the [MIT license](LICENSE). The license covers this repository only: the PitchIt service, its connector and your PitchIt account are under [PitchIt](https://pitchit.co.il)'s own terms.
 
-## Releasing a change
-
-Raise `version` in `claude/pitchit/.claude-plugin/plugin.json` and `.claude-plugin/marketplace.json` with every change you release. The version badge at the top of this README reads it from `plugin.json`. Claude Code decides whether to update by `version` alone: a new commit at the same version is not installed.
+Changing this repository? See [CONTRIBUTING.md](CONTRIBUTING.md).
