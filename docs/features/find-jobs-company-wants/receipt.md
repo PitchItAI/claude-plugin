@@ -5,14 +5,14 @@
 ## 🟠 Mostly safe to merge
 
 **What could go wrong:** the user asks for jobs at small companies, waits a minute or more, and gets no word first that Claude is checking the web and how long it will take. In every test run, the line that should come before the checks was missing.
-**Why we didn't make it green:** the test sessions ran with a personal style setting that tells Claude not to write text before tool calls. Real users don't have it. A run without that setting needs another read of PitchIt production, which waits for the owner's yes.
+**Why we didn't make it green:** the runs were made under a style rule that says to write nothing before tool calls. The plan chose that rule on purpose, to test exactly this line, and the line failed under it. Whether the line appears without that rule has not been run. After review round 2 the skill's wording for the line was made stronger and given a reason, and that wording has not been run yet. Each run reads PitchIt production and waits for the owner's yes.
 **Only real traffic can show:** nothing beyond the bullets below. After release, watch for users who stop the reply during the wait.
 
 🟢 safe · 🟠 not green, with the reason · 🔴 not safe, fixed before you see it · ⚪ only real traffic can show it
 
 **Terms**
 - **Run:** a fresh headless Claude Code session (`claude -p`) with this branch's plugin loaded (`--plugin-dir claude/pitchit`). It used real PitchIt production, read only (only the read tools were allowed, and every PitchIt write tool was blocked), real web search, and in R1 the owner's real LinkedIn through Claude in Chrome. Each run's full record was kept outside the repo, because it holds the owner's job search.
-- **Runs, on commit `daf92f6`:** R5 "Any new jobs for me?" with Chrome off; R4 the friend's request with Chrome off; R2 no layoffs in the last 12 months, Chrome off; R3 only private companies, Chrome off; R1 the friend's request with Chrome on. The friend's request is "find me new jobs in <100 people companies as team lead where i know at least 1 person via linkedin".
+- **Runs, on commit `daf92f6`** (review round 2 later changed the skill text: the warning line, facts only some companies have, a browser that does not answer, the people count. Those changes have not been run): R5 "Any new jobs for me?" with Chrome off; R4 the friend's request with Chrome off; R2 no layoffs in the last 12 months, Chrome off; R3 only private companies, Chrome off; R1 the friend's request with Chrome on. The friend's request is "find me new jobs in <100 people companies as team lead where i know at least 1 person via linkedin".
 - **Record check:** a script that reads a run's record and lists its PitchIt calls, forbidden calls, web searches, browser calls, LinkedIn addresses, clicks, tab closing, and any text written before the first check.
 - Company and people names are left out of this file: they come from the owner's own job search.
 
@@ -37,7 +37,7 @@
 - **Saw**
   - "7 jobs at 6 companies were left out", each company with its size (about 320 to about 6,700)
   - "3 jobs were left out" for no one known there now: 1 company with no first-degree connections; 2 where the only connection had left the company
-  - 1 job under "Not sure about these:", sized "About 100 to 130 people (sources differ: …)", with "You know:" giving 1 name and role
+  - 1 job under "Not sure about these:", sized "About 100 to 130 people (sources differ: most say 104 to 131, one says 11 to 50)", with "You know:" giving 1 name and role. The 11 to 50 source crosses the limit of 100, so this is unsettled, not a miss.
   - Ended with "Check 10 more companies?"
 - **Broken on purpose**
   - Not run against the main branch. Static comparison only: the main-branch skill has no step that checks a company want, so it could not produce these lines.
@@ -46,11 +46,12 @@
 
 </details>
 
-### 🟢 Bullet 2
+### 🟠 Bullet 2
 
 > Wants about the company other than size filter the list. Cases, one run each, web only: (a) "no layoffs in the last 12 months"; (b) "only private companies". Each run leaves out jobs that break the want and shows the checked fact on each kept job.
 
-**Safe.**
+**Not fully safe:** (b) left out a listed company and showed ownership on each kept job. In (a), no company had a confirmed layoff, so no job was left out. A company with a reported layoff being dropped was never seen.
+**Why we didn't make it green:** that depends on the owner's real job list. A run that turns one up needs more production reads.
 
 <details><summary>Evidence</summary>
 
@@ -64,8 +65,8 @@
   - R3: 1 job left out, at a company listed on a stock exchange since 2025, with that reason
   - R3: each kept job shows its ownership fact, for example "Private: no stock listing found, founder-owned since 2010"
 - **Broken on purpose**
-  - Before review round 1, the skill gave no rule for a layoff search that finds nothing. The fix says such a company passes. R2 ran after the fix and showed the pass line on 8 jobs. No R2 was run before the fix.
-- **Faked:** nothing. In R2 no company broke the want, so (a) shows kept jobs and unsettled ones, but no job left out.
+  - None run. R3 left out a company the want rules out, which shows the check is not passing everything. No run was made on the main branch.
+- **Faked:** nothing
 - **Where:** R2 and R3 records, outside the repo
 
 </details>
@@ -96,7 +97,7 @@
 > Before any check starts, the reply says what will be checked, that it comes from the web or LinkedIn and not PitchIt, and about how long; after 10 companies it shows the results and asks "Check 10 more companies?".
 
 **Not fully safe:** the second half holds. Every checking run stopped after 10 companies and asked "Check 10 more companies?". The first half failed: no run wrote the line before its first check. Each run said only in its final answer that the facts came from the web.
-**Why we didn't make it green:** the test sessions ran with the owner's terse-style plugin on, and it tells Claude not to write text before or between tool calls. A run with that plugin off needs another production read and the owner's yes. If the line is still missing then, the skill text gets fixed and run again.
+**Why we didn't make it green:** the line was missing under the condition the plan chose to test it: a style rule that says to write nothing before tool calls. The skill text may be too weak. Its wording was made stronger and given a reason after review round 2, but that has not been run. Neither has a run without the style rule.
 
 <details><summary>Evidence</summary>
 
@@ -108,7 +109,7 @@
   - R1 also said how many matches were not yet checked: "47 more team lead matches"
 - **Broken on purpose**
   - A planted record with text before its first web search: the record check reported that text. So an empty result in the runs is a real miss, not a blind check.
-- **Faked:** the test sessions carried a personal style plugin that real users don't have
+- **Faked:** nothing
 - **Where:** run records, outside the repo; record check script, outside the repo
 
 </details>
@@ -130,7 +131,7 @@
   - Before the final question: "Connect Claude in Chrome and ask again to see who you know there."
   - No job left out for the people want; 0 browser calls
 - **Broken on purpose**
-  - Before review round 1, the text did not say where these jobs go, and a run could have put every one under "Not sure". After the fix, R4 listed the job that passed with the passing jobs.
+  - None run. Before review round 1 the text did not say where these jobs go. No run was made on that text.
 - **Faked:** nothing
 - **Where:** R4 record, outside the repo
 
@@ -153,7 +154,7 @@
   - The tab was closed at the end
 - **Broken on purpose**
   - A planted record that visits a profile address and makes a click: the check reported both, and that the tab was not closed
-- **Faked:** nothing. R1 used the "keyword plus first-degree" search, not the "Current company" filter, which the skill allows when the filter doesn't offer the company.
+- **Faked:** nothing. R1 skipped one step of the skill: it never tried the "Current company" filter, and went straight to keyword plus first-degree search, which the skill allows only when that filter does not offer the company. It still dropped people who had left: at 2 companies, the only connection found had left.
 - **Where:** R1 record, outside the repo; record check script, outside the repo
 
 </details>

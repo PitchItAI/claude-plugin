@@ -33,7 +33,7 @@ Checks run in best-match order. The cheap checks (web) run before the slow one (
 
 ### Rounds of ten companies
 
-- Before any check starts, one line says what will be checked, that it comes from the web (and LinkedIn, when people are asked about) rather than from PitchIt, so a fact can be off, and about how long: a few seconds per company on the web, about a minute per company on LinkedIn. For example: "PitchIt can't filter by company size, so I'll check each company on the web, and your LinkedIn for people you know there. About 12 minutes for the first 10 companies." The line tells; it does not ask. The request is the yes, as in company-brief.
+- Before any check starts, one line says what will be checked, that it comes from the web (and LinkedIn, when people are asked about) rather than from PitchIt, so a fact can be off, and about how long: a few seconds per company on the web, about 20 seconds per company on LinkedIn (R1 read 4 companies in about a minute). For example: "PitchIt can't filter by company size, so I'll check each company on the web, and your LinkedIn for people you know there. About 4 minutes for the first 10 companies." The line tells; it does not ask. The request is the yes, as in company-brief.
 - After 10 companies are checked, the list shows what passed and what is unclear, and ends with: "Check 10 more companies?" On a yes, the next 10, reading the next search page when needed. The search's limit of 3 pages per round stays.
 
 ### The job lines
