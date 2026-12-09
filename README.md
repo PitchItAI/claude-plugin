@@ -26,7 +26,7 @@ This repository holds PitchIt's plugins for AI apps. The first one is **PitchIt 
 
 PitchIt for Claude brings your [PitchIt](https://pitchit.co.il) job search into Claude. You ask in plain words. Claude finds the jobs that match your CV, briefs you on a company, applies for you when you say yes, and keeps every application up to date until you take an offer.
 
-Free for candidates, with a daily limit on requests. Jobs in Israel, for now. Applying sends your CV only, for now.
+Free for candidates, with a daily limit on requests; a Pro plan raises the limit. Jobs in Israel, for now. Applying sends your CV only, for now.
 
 ## Quick start
 
