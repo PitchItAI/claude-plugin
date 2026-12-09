@@ -12,6 +12,7 @@
 
 **Terms**
 - **Run:** a fresh headless Claude Code session (`claude -p`) with this branch's plugin loaded (`--plugin-dir claude/pitchit`). It used real PitchIt production, read only (only the read tools were allowed, and every PitchIt write tool was blocked), real web search, and in R1 the owner's real LinkedIn through Claude in Chrome. Each run's full record was kept outside the repo, because it holds the owner's job search.
+- **Review round 3** (after these runs) changed the skill text again: a reply whose profile call fails now says no checks ran, a browser that fails after the line promised LinkedIn now says LinkedIn could not be read, and a company keeps its answer in later rounds. Those changes have not been run.
 - **R4on and R4off:** the friend's request with Chrome off, on `59f4e3f` and again on `3e43022`. R4on keeps the owner's terse-style plugin, which says to write nothing before tool calls; R4off turns it off for that run only.
 - **Runs, on commit `daf92f6`** (review round 2 later changed the skill text: the warning line, facts only some companies have, a browser that does not answer, the people count. Those changes have not been run): R5 "Any new jobs for me?" with Chrome off; R4 the friend's request with Chrome off; R2 no layoffs in the last 12 months, Chrome off; R3 only private companies, Chrome off; R1 the friend's request with Chrome on. The friend's request is "find me new jobs in <100 people companies as team lead where i know at least 1 person via linkedin".
 - **Record check:** a script that reads a run's record and lists its PitchIt calls, forbidden calls, web searches, browser calls, LinkedIn addresses, clicks, tab closing, and any text written before the first check.
@@ -125,17 +126,19 @@
 <details><summary>Evidence</summary>
 
 - **Did**
-  - R4: the friend's request, `--no-chrome`, 51 seconds
+  - R4: the friend's request, `--no-chrome`, 51 seconds, on `daf92f6`
+  - R4on and R4off: the same request on `3e43022`, after review round 2's changes to this path
 - **Saw**
   - 7 jobs left out for companies over 100 people, by name
   - 1 job passing, with its size and "You know: not checked"
   - 3 jobs under "Not sure about these:", each for size only, each with "You know: not checked"
   - Before the final question: "Connect Claude in Chrome and ask again to see who you know there."
   - No job left out for the people want; 0 browser calls
+  - R4on and R4off on `3e43022`: "You know: not checked" on 4 and 3 job lines, "Not sure about these:" present, and the connect line before the closing question
 - **Broken on purpose**
   - None run. Before review round 1 the text did not say where these jobs go. No run was made on that text.
 - **Faked:** nothing
-- **Where:** R4 record, outside the repo
+- **Where:** R4, R4on and R4off records, outside the repo
 
 </details>
 
