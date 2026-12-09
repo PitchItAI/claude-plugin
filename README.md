@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/demo.gif" alt="An animation of one job search, told in short typed lines. 'any new jobs for me?' lists three matched jobs. 'brief me on Bobby Tables' shows a company brief with its sources. 'apply to the Bobby Tables one' asks 'Send my-cv.pdf to Bobby Tables?', and nothing is sent until 'OK'. The list of applications is then kept up to date from plain speech: an HR interview, a no from another company, an offer. 'I took the offer' ends it on 'Hired'. A line at the bottom moves through Find, Research, Apply, Interview, Offer and Hired." width="860">
+  <img src="docs/assets/demo.gif" alt="An animation of one job search, told in short typed lines. 'any new jobs for me?' lists three matched jobs. 'brief me on Bobby Tables' shows a company brief. 'apply to the Bobby Tables one' asks 'Send my-cv.pdf to Bobby Tables?', and nothing is sent until 'OK'. The list of applications is then kept up to date from plain speech: an HR interview, a no from another company, an offer. 'I took the offer' ends it on 'Hired'. A line at the bottom moves through Find, Research, Apply, Interview, Offer and Hired." width="860">
   <br>
   <sub>An animation, not a recording. The companies and the story are made up: PitchIt keeps your job search in order, it does not promise a job. Nothing is sent to a company until you say OK.</sub>
 </p>
@@ -61,7 +61,7 @@ Northwind Pay: Senior Backend Engineer
 Checked: 7 December 2026
 
 IN SHORT
-Northwind Pay sells payment infrastructure to online marketplaces: payouts, currency conversion and fraud checks in one API. It raised a large round in 2025 and is hiring, and it got a new CEO this year. Joining now means a funded, growing company whose direction under new leadership is not yet clear.
+Northwind Pay sells payment infrastructure to online marketplaces: payouts, currency conversion and fraud checks in one API. It raised a large round in 2025 and is hiring, and a news site reports a new CEO this year. Joining now means a funded, growing company whose direction may be changing.
 
 FACTS
 - Founded: 2017
@@ -69,10 +69,11 @@ FACTS
 - Office: 12 Example Street, Tel Aviv. Hybrid, 3 office days a week; full time
 - Glassdoor: 4.1, about 120 reviews
 - Funding: about $85M raised (uncertain: sources differ on an earlier round). Last round: Series C, $60M, March 2025
+- Layoffs, last 12 months: no layoff reports found
 
 SIGNALS
 Good:
-- 14 open roles across backend and data teams (December 2026): R&D is growing.
+- 14 open roles, 9 of them in R&D (December 2026): the team is growing.
 - Series C of $60M in March 2025: it has money to keep hiring.
 Watch:
 - A new CEO since June 2026 (reported by a news site, not confirmed): priorities and teams can change.
