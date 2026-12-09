@@ -28,22 +28,32 @@ The search (step 1) and the applications (step 2) need nothing from each other o
 1. Call `pitchit_search_jobs` with `postedWithin: LastMonth`, `sort: BestMatch`, `limit: 20`, plus the filters that match what the user said in this conversation (for example "no onsite" becomes `workArrangement: [Remote, Hybrid]`, "only in Haifa" becomes `city: [Haifa]`).
    - "New today", "since yesterday": `postedWithin: Last24Hours`. "This week": `LastWeek`. "Everything", "any date": no `postedWithin`.
 2. Call `pitchit_list_my_journey`, following every page. Leave out jobs the user already has there: an entry whose `link` is the job's page link or its company page link, or whose company and role match the job. Say how many were left out, in one line.
-3. Leave out jobs that break a want the user stated in this conversation and that the filters could not express. Say how many were left out and why, in one line.
+3. Leave out jobs that break a want the user stated in this conversation and that the filters could not express. Say how many were left out and why, in one line. Wants PitchIt has no filter for are checked here, not refused:
+   - **A want about the company** (its size, age, funding, owner, public or private, layoffs): check it on the web, one search per company in the standard mode, naming the company and the fact. Never open jobs with `pitchit_get_job` for it: every PitchIt call counts against the user's daily limit. Keep the user's name and personal details out of the query. A loose want such as "small companies" or "a startup" gets a number you say back: "under 200 people".
+   - **A want about people the user knows there** ("where I know someone"): with the Claude in Chrome tools connected, check the user's LinkedIn, only for jobs that passed every other want. Search people with two filters: first-degree connections, and "Current company" set to the company. When the filter does not offer the company, search the company name as keyword instead, and keep only people whose result line names the company as where they work now. Read the result list only, each person's name and role: open no one's profile, never click Connect, Message or Follow, and close the tab when done. Without the Claude in Chrome tools, see "Without Claude in Chrome" below.
+   - **A company checked once keeps its answer** for its other jobs in the list.
+   - **Not settled** (sources disagree across the user's limit, no source gives the fact, or LinkedIn could not be read): the job stays, marked with why. Never guess to settle it.
+   - **Before the first check,** the first line of the reply says what will be checked, that it comes from the web (and the user's LinkedIn) and not from PitchIt, so a fact can be off, and about how long: a few seconds a company on the web, about a minute a company on LinkedIn. For example: "PitchIt can't filter by company size, so I'll check each company on the web, and your LinkedIn for people you know there. About 12 minutes for the first 10 companies." Then start the checks: this line tells, it does not ask.
+   - **Ten companies a round:** check jobs in best-match order until 10 companies have been checked, then list what you have (step 4) and end with "Check 10 more companies?" in place of step 5's line. On a yes, go on with the next companies, reading the next page with `cursor` when needed. A round where no job passed still lists the unsettled jobs, says how many were left out and why, and asks the same question.
 4. List the first 10 left, best match first, as plain lines (no table):
 
    ```
    <Company>: <title>
    <Band> match. Open <N> days. <one line on why it fits, from the job's summary and tech stack and the profile; never claim a requirement the job does not state>
+   <What step 3 checked>
    <Where to apply>
    <job page link>
    ```
 
    - **Band:** PitchIt's match band in plain words, for example "Strong match", "Good match", "Partial match". Never show the score number.
    - **Open N days:** days from the job's posted date (`postedAt`, else `addedAt`) to today; "Open today" for 0 days, "Open 1 day" for 1. A job with neither date gets no "Open" part.
+   - **What step 3 checked:** only when step 3 checked a want for this job. The facts found for its company, in the user's words: "About 60 people. You know: <Name>, <their role>; <Name>, <their role>". At most 3 names; more are counted: "and 4 more". An uncertain fact is marked in brackets with the reason: "About 80 to 130 people (sources differ)". Jobs that pass come first; jobs step 3 could not settle come after them, under the line "Not sure about these:", each saying what could not be settled.
    - **Where to apply:** when `applyOn` is PitchIt, "Apply through PitchIt". When it is CompanySite, "Apply on the company's site (you need your own account there)" and give `companyJobPageUrl` after the job page link. When the job has no `applyOn`, "Open the job page to see how to apply", and give no other link: never guess where to apply.
    - **Fewer than 10 left and the search has a `nextCursor`:** read the next page with `cursor`, leave jobs out the same way, and repeat, at most 3 pages in all.
 5. If there are more jobs (more than 10 left, or a `nextCursor`), end with one line: "There are more matches. Want the next 10?" On a yes, show the next 10, reading the next page with `cursor` when needed.
 6. If no jobs are left and there is no `nextCursor`, say so in one line and offer a wider search: a longer period, or fewer filters. If you stopped after 3 pages with a `nextCursor` left, never say there are none: say none of the first matches fit and offer to look further.
+
+**Without Claude in Chrome**, a want about people the user knows cannot be checked. Leave no job out for it, check the other wants, give each job's line "You know: not checked", and end the list with: "Connect Claude in Chrome and ask again to see who you know there."
 
 **Job page link:** use the job's `pitchitJobPageUrl` when the result has one. Otherwise build it from the job's id: `<Source>-<id>` becomes `https://pitchit.co.il/app/jobs/<source in lower case>/<id>`, so `Partner-4` becomes `https://pitchit.co.il/app/jobs/partner/4`.
 
