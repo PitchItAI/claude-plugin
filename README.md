@@ -49,7 +49,7 @@ In the Claude desktop app or Cowork, follow [Install in Claude desktop or Cowork
 | "Brief me on *company name*." | You get a short brief in the same sections every time: what the company does, how it is doing, and what that means for someone joining, so you can compare companies and decide. With Claude in Chrome connected, Claude then offers to look on your LinkedIn for people you know there. |
 | "Apply to the *company name* one." | For most jobs PitchIt applies to, Claude shows what will be sent and asks "OK?". Your CV goes only after you say yes to that job. For the other jobs you get the link to apply on the company's site. |
 | "Where do I stand?" | You see what is coming up this week, which applications have had no reply for 14 days or more, and everything still active. |
-| "I have a tech interview at X on Tuesday." | Your applications are updated from plain speech: an interview, a home assignment, a rejection, an offer, a note. Each change waits for your yes. |
+| "I have a tech interview at X on Tuesday." | Your applications are updated from plain speech: an interview, a home assignment, a rejection, an offer, a note. Say you pulled out, and an application PitchIt has not sent yet is stopped. Each change waits for your yes. |
 
 These come from the plugin's three skills: `find-jobs`, `company-brief` and `my-applications`. You can also call a skill by name, for example `/pitchit:find-jobs`.
 
