@@ -21,6 +21,8 @@ jobs:
           for s in company-brief my-applications; do
             diff <(connect claude/pitchit/skills/find-jobs/SKILL.md) <(connect claude/pitchit/skills/$s/SKILL.md)
           done
+      - name: README sample brief matches the skill
+        run: bash scripts/check-sample-matches-skill.sh
       - run: npm install -g @anthropic-ai/claude-code
       - name: Marketplace and plugin are valid
         run: claude plugin validate --strict . && claude plugin validate --strict claude/pitchit

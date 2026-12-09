@@ -69,10 +69,11 @@ FACTS
 - Office: 12 Example Street, Tel Aviv. Hybrid, 3 office days a week; full time
 - Glassdoor: 4.1, about 120 reviews
 - Funding: about $85M raised (uncertain: sources differ on an earlier round). Last round: Series C, $60M, March 2025
+- Layoffs, last 12 months: no layoff reports found
 
 SIGNALS
 Good:
-- 14 open roles across backend and data teams (December 2026): R&D is growing.
+- 14 open roles, 9 of them in R&D (December 2026): the team is growing.
 - Series C of $60M in March 2025: it has money to keep hiring.
 Watch:
 - A new CEO since June 2026 (reported by a news site, not confirmed): priorities and teams can change.
