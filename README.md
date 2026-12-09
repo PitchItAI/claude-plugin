@@ -46,7 +46,7 @@ In the Claude desktop app or Cowork, follow [Install in Claude desktop or Cowork
 | You say | What happens |
 |---|---|
 | "Any new jobs for me?" | You get the open jobs on PitchIt that best match your CV, from the last 30 days, ten at a time. Each comes with how long it has been open, why it fits, and where to apply. |
-| "Brief me on *company name*." | You get a short brief in the same sections every time, with its sources, so you can compare companies and decide. With Claude in Chrome connected, Claude then offers to look on your LinkedIn for people you know there. |
+| "Brief me on *company name*." | You get a short brief in the same sections every time: what the company does, how it is doing, and what that means for someone joining, so you can compare companies and decide. With Claude in Chrome connected, Claude then offers to look on your LinkedIn for people you know there. |
 | "Apply to the *company name* one." | For most jobs PitchIt applies to, Claude shows what will be sent and asks "OK?". Your CV goes only after you say yes to that job. For the other jobs you get the link to apply on the company's site. |
 | "Where do I stand?" | You see what is coming up this week, which applications have had no reply for 14 days or more, and everything still active. |
 | "I have a tech interview at X on Tuesday." | Your applications are updated from plain speech: an interview, a home assignment, a rejection, an offer, a note. Each change waits for your yes. |
@@ -60,35 +60,25 @@ These come from the plugin's three skills: `find-jobs`, `company-brief` and `my-
 Northwind Pay: Senior Backend Engineer
 Checked: 7 December 2026
 
+IN SHORT
+Northwind Pay sells payment infrastructure to online marketplaces: payouts, currency conversion and fraud checks in one API. It raised a large round in 2025 and is hiring, and it got a new CEO this year. Joining now means a funded, growing company whose direction under new leadership is not yet clear.
+
 FACTS
 - Founded: 2017
-- Job location: Tel Aviv
-- Job type: hybrid, 3 office days a week; full time
-- Company size: about 300 people. Offices: Tel Aviv, New York
-- Glassdoor rating: 4.1 from about 120 reviews
-- Funding rounds:
-  - Series C: $60M, March 2025
-  - Series B: $25M, 2022 (uncertain: one source says $22M)
+- Size: about 300 people
+- Office: 12 Example Street, Tel Aviv. Hybrid, 3 office days a week; full time
+- Glassdoor: 4.1, about 120 reviews
+- Funding: about $85M raised (uncertain: sources differ on an earlier round). Last round: Series C, $60M, March 2025
 
-WHAT THE COMPANY DOES
-Payment infrastructure for online marketplaces: payouts, currency conversion and fraud checks in one API.
-
-RECENT INDICATIONS
-Positive:
-- Hiring across backend and data teams, 14 open roles
-Unclear or cautionary:
-- A new CEO since June 2026 (reported by a news site, not confirmed)
+SIGNALS
+Good:
+- 14 open roles across backend and data teams (December 2026): R&D is growing.
+- Series C of $60M in March 2025: it has money to keep hiring.
+Watch:
+- A new CEO since June 2026 (reported by a news site, not confirmed): priorities and teams can change.
 
 THE ROLE
 - Team: payouts. Go and PostgreSQL on AWS. Asks for 6+ years.
-
-QUESTIONS FOR THE RECRUITER
-1. How big is the payouts team, and who leads it?
-2. What changed for R&D under the new CEO?
-3. How does on-call work?
-
-SOURCES
-- [Northwind Pay careers](https://example.com)
 
 APPLY
 Job page. PitchIt can apply for you with your CV only. When you ask, I show you what is sent before anything goes.

@@ -5,7 +5,7 @@ description: Use when the user asks for a brief on a company they may interview 
 
 # Company brief
 
-A fixed-format brief on a company the user is considering as an employer. Same sections, same order, every time, so briefs can be compared. The brief informs; the user decides. Give no verdict, score or recommendation.
+A fixed-format brief on a company the user is considering as an employer. Same sections, same order, every time, so briefs can be compared. The brief informs; the user decides. Give no verdict, score or recommendation: never say to apply or not to. Saying what a fact means for someone working there is not a verdict, and the brief does it.
 
 ## Before anything
 
@@ -28,7 +28,7 @@ The brief comes first; LinkedIn is offered at its end, because reading LinkedIn 
 Gather in one round: send every call below in a single message so they run at the same time. Never use the Agent tool or any helper agent in this skill: when a page must be read, call WebFetch yourself. Use the standard web search mode.
 
 1. **The job posting.** When the brief starts from a PitchIt job with its id or link, call `pitchit_get_job`. When the user names a job but gives no link and PitchIt is connected, call `pitchit_search_jobs` with the company name in the same round; its listing has only a one-line summary, so then call `pitchit_get_job` for the matching job. When PitchIt has the job, do not open any other posting page. Only when PitchIt has no copy, read the real posting page in a second round. Ashby pages render only a title: use `https://api.ashbyhq.com/posting-api/job-board/<company>` instead.
-2. **Web search**, four queries: funding rounds and investors; headcount, founders and offices; news from the last 12 months including layoffs; the company's Glassdoor rating.
+2. **Web search**, four queries: funding and investors, or the stock exchange when the company is public; headcount and office addresses; news from the last 12 months including layoffs; the company's Glassdoor rating.
 3. **Glassdoor:** take the rating from a search result that states the number. Do not open Glassdoor's pages: they refuse automated reads.
 
 When a lookup fails, nothing is guessed: the matching output line says `not checked`. `not checked` is only for a lookup that failed, never for something the user did not give.
@@ -43,42 +43,34 @@ The reply is the brief: nothing before it, at most one short line after it (the 
 <Company>: <job title>
 Checked: <date>
 
+IN SHORT
+<Two or three sentences: what the company does and who buys it, how it is doing, and what that means for someone joining now.>
+
 FACTS
 - Founded: <year>
-- Job location: <city, street>
-- Job type: <hybrid with days in office / on site / remote>; <full time>
-- Company size: <number> people. <Headquarters and other offices, one short line>
-- Glassdoor rating: <number>
-- Funding rounds:
-  - <Round>: <amount>, <date>, <lead investor>
-  - Total: <amount>
-  - Valuation: <amount, or "not disclosed">
+- Size: <number> people
+- Office: <street, city>. <hybrid with days in office / on site / remote>; <full time>
+- Glassdoor: <number>, <review count> reviews
+- Funding: <total> raised. Last round: <round>, <amount>, <date>, <lead investor>. Valuation: <amount>
 
-WHAT THE COMPANY DOES
-<Two or three sentences: the product, who buys it, customer count, main competitors.>
-
-RECENT INDICATIONS
-Positive:
-- <at most five>
-Unclear or cautionary:
-- <at most five>
+SIGNALS
+Good:
+- <at most three. A fact, a colon, what it means for someone working there.>
+Watch:
+- <at most three, in the same form.>
 
 THE ROLE
 - Reports to: <title>
 - Team: <what the role leads>
 - Why it is open: <new role / replaces someone>
 
-QUESTIONS FOR THE RECRUITER
-<Numbered, at most five. Each one is something the brief could not find, written as a question for the first call.>
-
-SOURCES
-- [title](url)
-
 APPLY
 <job page link>. <Where to apply>
 ```
 
-PEOPLE YOU KNOW is never part of the brief: it comes in its own reply after it, in the format under "People you know". APPLY appears only when the brief started from a PitchIt job. When no job is named, the heading is the company name alone, and Job location, Job type and THE ROLE are left out: they come from a posting.
+PEOPLE YOU KNOW is never part of the brief: it comes in its own reply after it, in the format under "People you know". APPLY appears only when the brief started from a PitchIt job. THE ROLE and the job type on the Office line come from a posting: with no posting they are left out. When no job is named, the heading is the company name alone. A job the user names by title alone, with no posting found, keeps its title in the heading and counts as no posting for the rest.
+
+**A public company** has no Funding line. Its line is `- Public company: <stock exchange> since <year>`: no rounds, no total, no valuation.
 
 **Where to apply:** when the job's `applyOn` is PitchIt, its id starts with `External-` and the `pitchit_apply_with_cv` tool is available, "PitchIt can apply for you with your CV only. When you ask, I show you what is sent before anything goes." When `applyOn` is PitchIt for any other job, "Applying happens on the job page and sends your CV only." When it is CompanySite, "You apply on the company's own site, with your own account there:" followed by `companyJobPageUrl`. When the job has no `applyOn`, "Open the job page to see how to apply." Never guess where to apply. The APPLY line asks nothing, so the brief ends on one question at most: the LinkedIn line.
 
@@ -121,15 +113,17 @@ SECOND-DEGREE CONNECTIONS AT <Company>
 ## Rules
 
 - **Uncertain details are marked on the same line**, in brackets, with the reason: `(uncertain: sources say 200 to 250)`, `(reported by a news site, not confirmed)`, `(my inference from LinkedIn)`.
-- **Job location:** leave the street out when the posting gives none.
-- **Offices:** name who works in an office (R&D, sales) only when a source says so. Otherwise give the city alone.
+- **IN SHORT** says what the lines below it add up to for someone joining now: how stable the company is, whether it is growing, what is uncertain. Every claim in it rests on a line of the brief or on a page read in this run.
+- **Signals:** each is one line: the fact, a colon, what it means for someone working there. Keep the meaning plain and modest, such as "hiring can slow": never a prediction stated as fact. Keep the three per side that matter most to someone joining. A public company's share price movement belongs here when a source gives it.
+- **Office:** one office only. The job's office when the posting names it; otherwise the company's office in the user's country, when the user said where they are or their PitchIt profile does; otherwise the headquarters. Give the street when the posting or another source gives it, and never guess one.
+- **Funding:** leave out any part that no source gives. A valuation that was not disclosed is left out, not written as "not disclosed".
 - **Glassdoor:** report the number a search result states, with the review count when given. When no result states it, write `not checked`.
 - **No pay line, no working-hours line.**
 - Third-party revenue estimates conflict. Report that no reliable figure exists; never pick one.
-- A growth figure carries its date. Compare a hiring plan with today's headcount and open roles.
+- **A money or growth figure names its period and when it was reported:** `Q3 2026 (reported November 9)`. Never "last quarter" or "recently". When the sources leave the period unclear, one more search to settle it is allowed; if it stays unclear, mark it uncertain. Compare a hiring plan with today's headcount and open roles.
 - Write "no layoff reports found", never "no layoffs".
-- In WHAT THE COMPANY DOES, a customer count or competitor that no source gives is left out, not marked.
-- A line in FACTS or THE ROLE that the posting does not answer is left out and becomes a recruiter question. When more than five things are missing, keep the five that matter most to the decision.
+- A line in FACTS or THE ROLE that no source answers is left out.
+- **No sources in the brief:** no source list and no source links. Keep track of the pages used: when the user asks where something came from, list them as links.
 - Asking for a brief changes nothing in PitchIt. When the user asks to apply, load the `find-jobs` skill and follow its Apply section from step 1: nothing is sent without the user's yes to the proposal for that job.
 
 ## Words
