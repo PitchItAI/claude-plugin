@@ -15,7 +15,7 @@ Call `pitchit_get_my_profile`. If the PitchIt tools are missing or the call says
 
 **No CV on the profile** (the profile has no latest CV), whatever was asked: ask "PitchIt matches jobs to your CV. Send me your CV file, or tell me what jobs you want." and wait.
 - **A CV file:** "Upload a CV" below, then what they asked for.
-- **What jobs they want:** "Jobs for me" with those wants, sorted newest first, without the band or the line on why it fits: without a CV there is no match. Say once above the list that these jobs are not matched to them, and end with "Send me your CV file for jobs matched to you." in place of the offer to apply.
+- **What jobs they want:** "Jobs for me" with those wants, sorted newest first, without the band or the line on why it fits: without a CV there is no match. Say once above the list that these jobs are not matched to them, and end with "Send me your CV file for jobs matched to you, or ask me about any of these companies." in place of step 5's line; "Or want the next 10?" is added the same way.
 
 ## Get me started
 
@@ -53,10 +53,12 @@ The search (step 1) and the applications (step 2) need nothing from each other o
    - **Where to apply:** when `applyOn` is PitchIt, "Apply through PitchIt". When it is CompanySite, "Apply on the company's site (you need your own account there)" and give `companyJobPageUrl` after the job page link. When the job has no `applyOn`, "Open the job page to see how to apply", and give no other link: never guess where to apply.
    - **Fewer than 10 left and the search has a `nextCursor`:** read the next page with `cursor`, leave jobs out the same way, and repeat, at most 3 pages in all.
 5. End the list with one line:
-   - **At least one listed job you can apply to for the user** (it is applied to through PitchIt, its id starts with `External-`, and the `pitchit_apply_with_cv` tool is available): "Want me to apply to one? Tell me which." When there are more jobs (more than 10 left, or a `nextCursor`), add: "Or want the next 10?"
-   - **Otherwise, when there are more jobs:** "There are more matches. Want the next 10?"
+   - **At least one listed job you can apply to for the user** (it is applied to through PitchIt, its id starts with `External-`, and the `pitchit_apply_with_cv` tool is available): "Want me to tell you more about one of these companies, or apply to one of the jobs? Tell me which."
+   - **Otherwise:** "Want me to tell you more about one of these companies? Tell me which."
 
-   On a yes to the next 10, show the next 10, reading the next page with `cursor` when needed. A job the user names goes to "Apply" below, which shows what is sent and waits for its own yes: a yes to this line is not a yes to apply.
+   When there are more jobs (more than 10 left, or a `nextCursor`), add: "Or want the next 10?"
+
+   On a yes to the next 10, show the next 10, reading the next page with `cursor` when needed. A company the user asks about gets a brief: load the `company-brief` skill, for that company's job in the list. A job the user names to apply to goes to "Apply" below, which shows what is sent and waits for its own yes: a yes to this line is not a yes to apply.
 6. If no jobs are left and there is no `nextCursor`, say so in one line and offer a wider search: a longer period, or fewer filters. If you stopped after 3 pages with a `nextCursor` left, never say there are none: say none of the first matches fit and offer to look further.
 
 **When LinkedIn cannot be read** at all (the Claude in Chrome tools are missing, the browser does not answer, or LinkedIn shows a sign-in page), the want about people the user knows is not checked. The rest of step 3 and steps 4 to 6 go on as if it had not been asked: it leaves no job out and makes none unsettled. When another want was checked, each of those jobs' lines says "You know: not checked". Just before the reply's closing question or offer, say in one line what fixes it, and say nothing else about LinkedIn: "Connect Claude in Chrome and ask again to see who you know there.", or after a LinkedIn sign-in page, "Sign in to LinkedIn in Chrome and ask again to see who you know there."
