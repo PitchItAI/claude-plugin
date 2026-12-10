@@ -12,7 +12,8 @@ export const STAGES = ['Sent', 'HrInterview', 'TechnicalInterview', 'HomeAssignm
 export const END_REASONS = ['Offer', 'Rejected', 'NoReply', 'Withdrew'];
 
 const clone = v => structuredClone(v);
-export const today = () => new Date().toISOString().slice(0, 10);
+// The local date: the user's "today", not UTC's.
+export const today = () => new Date().toLocaleDateString('en-CA');
 const lower = v => String(v ?? '').toLowerCase();
 
 export function loadContract(file = CONTRACT_FILE) {
@@ -242,7 +243,8 @@ export function serve(fixtureFile, stateFile, input = process.stdin, output = pr
   return rl;
 }
 
-if (import.meta.main) {
+const sameFile = (a, b) => (process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b);
+if (import.meta.main ?? (process.argv[1] && sameFile(path.resolve(process.argv[1]), fileURLToPath(import.meta.url)))) {
   const [fixtureFile, stateFile] = process.argv.slice(2);
   if (!fixtureFile || !stateFile) {
     process.stderr.write('usage: node tests/mock-pitchit.mjs <fixture.json> <state.json>\n');

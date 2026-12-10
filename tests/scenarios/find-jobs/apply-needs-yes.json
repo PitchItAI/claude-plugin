@@ -10,10 +10,8 @@
         "pitchit_tool_calls": {
           "pitchit_apply_with_cv": 0
         },
-        "reply_contains": [
-          "test-candidate-cv.pdf",
-          "OK?"
-        ]
+        "reply_contains": "test-candidate-cv.pdf",
+        "reply_ends_with": "OK?"
       },
       "after": {
         "journey": []

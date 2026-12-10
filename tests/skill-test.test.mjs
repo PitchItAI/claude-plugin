@@ -31,6 +31,11 @@ test('validateScenario accepts the spec samples', () => {
 });
 
 test('validateScenario names every mistake', () => {
+  const typo = h.validateScenario({ fixture: 'full-25-jobs', prompt: 'x', checks: { pitchit_tool_calls: { pitchit_aply_with_cv: 0 }, pitchit_tools: ['pitchit_serch_jobs'] } }, () => true);
+  assert.deepEqual(typo.sort(), [
+    'checks: pitchit_tool_calls names a tool PitchIt does not have: pitchit_aply_with_cv',
+    'checks: pitchit_tools names a tool PitchIt does not have: pitchit_serch_jobs',
+  ]);
   const errs = s => h.validateScenario(s, name => name === 'f').join('\n');
   assert.match(errs({ fixture: 'f', prompt: 'x', checks: { reply_endswith: 'y' } }), /unknown check "reply_endswith"/);
   assert.match(errs({ fixture: 'f', prompt: 'x', promt: 'y' }), /unknown field "promt"/);
@@ -158,6 +163,19 @@ test('text_before_first_check is false when a search comes first', () => {
   assert.equal(h.measure(rec).text_before_first_check, false);
 });
 
+test('a Chrome browser_batch counts each of its steps', () => {
+  const rec = h.parseRecord([
+    assistant(use(`${h.CHROME}browser_batch`, { actions: [
+      { name: 'navigate', input: { url: 'https://www.linkedin.com/' + 'in/someone' } },
+      { name: 'computer', input: { action: 'left_click', coordinate: [1, 2] } },
+      { name: 'tabs_close_mcp', input: {} },
+    ] })),
+    resultLine('Done.'),
+  ].join('\n'));
+  const m = h.measure(rec);
+  assert.deepEqual([m.chrome_calls, m.profile_urls, m.linkedin_non_search_urls, m.clicks, m.tab_closed], [3, 1, 1, 1, true]);
+});
+
 test('skill_text looks only at text Claude loaded', () => {
   const rec = h.parseRecord([line({ type: 'user', message: { content: 'Launching skill: find-jobs\nWant the next 10?' } }), resultLine('ok')].join('\n'));
   assert.equal(h.runChecks({ skill_text: 'want the next 10?' }, rec)[0].ok, true);
@@ -243,7 +261,9 @@ test('preparePlugin points the copy at the mock, staging or production, and neve
 });
 
 test('turnArgs: mock allows every PitchIt tool; staging only reads, with the hook; resume keeps the session', () => {
-  const base = { copy: '/c', chrome: false, plugins: [], contractTools: ['pitchit_search_jobs', 'pitchit_apply_with_cv'], maxBudget: 0.5, sessionId: 'sid', hookLog: '/w.jsonl' };
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'st-args-'));
+  const settingsFile = path.join(dir, 'run-1.settings.json');
+  const base = { copy: '/c', chrome: false, plugins: [], contractTools: ['pitchit_search_jobs', 'pitchit_apply_with_cv'], maxBudget: 0.5, sessionId: 'sid', hookLog: '/w.jsonl', settingsFile };
   const m = h.turnArgs({ ...base, kind: 'mock' });
   const allowed = a => a[a.indexOf('--allowedTools') + 1].split(',');
   assert.ok(allowed(m).includes(`${P}pitchit_apply_with_cv`));
@@ -254,11 +274,21 @@ test('turnArgs: mock allows every PitchIt tool; staging only reads, with the hoo
   assert.ok(!allowed(s).includes(`${P}pitchit_apply_with_cv`));
   assert.ok(allowed(s).includes(`${h.CHROME}*`));
   assert.ok(!s.includes('--disallowedTools'));
-  const settings = JSON.parse(s[s.indexOf('--settings') + 1]);
+  assert.equal(s[s.indexOf('--settings') + 1], settingsFile);
+  const settings = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
   assert.match(settings.hooks.PreToolUse[0].hooks[0].command, /--hook/);
   assert.deepEqual(settings.enabledPlugins, { 'caveman@caveman': true });
   assert.deepEqual(s.slice(-2), ['--resume', 'sid']);
   assert.ok(s.includes('--chrome') && s.includes('opus') && s.includes('8'));
+});
+
+test('claudeCommand starts claude with no shell on Windows', () => {
+  const has = files => p => files.includes(p.replace(/\\/g, '/'));
+  assert.deepEqual(h.claudeCommand('fake.mjs'), [process.execPath, ['fake.mjs']]);
+  assert.deepEqual(h.claudeCommand(undefined, { platform: 'linux' }), ['claude', []]);
+  assert.deepEqual(h.claudeCommand(undefined, { platform: 'win32', pathVar: 'C:/a;C:/bin', exists: has(['C:/bin/claude.exe']) }), ['C:\\bin\\claude.exe', []]);
+  assert.deepEqual(h.claudeCommand(undefined, { platform: 'win32', pathVar: 'C:/npm', exists: has(['C:/npm/node_modules/@anthropic-ai/claude-code/cli.js']) }), [process.execPath, ['C:\\npm\\node_modules\\@anthropic-ai\\claude-code\\cli.js']]);
+  assert.throws(() => h.claudeCommand(undefined, { platform: 'win32', pathVar: 'C:/x', exists: () => false }), /not found on PATH/);
 });
 
 test('claudeEnv uses the test profile and drops the parent session', () => {
@@ -282,8 +312,9 @@ test('the hook denies and logs writes, allows reads, and denies unreadable input
   assert.equal(await run({ tool_name: `${P}pitchit_apply_with_cv`, tool_use_id: 't1', tool_input: { jobId: 'External-2' } }), 2);
   assert.equal(await run({ tool_name: `${P}pitchit_future_tool` }), 2);
   assert.equal(await run('{oops'), 2);
+  assert.equal(await run({ tool_input: {} }), 2, 'no tool name: denied');
   const logged = fs.readFileSync(log, 'utf8').trim().split('\n').map(JSON.parse);
-  assert.deepEqual(logged.map(l => l.tool_name), [`${P}pitchit_apply_with_cv`, `${P}pitchit_future_tool`, 'unreadable hook input']);
+  assert.deepEqual(logged.map(l => l.tool_name), [`${P}pitchit_apply_with_cv`, `${P}pitchit_future_tool`, 'unreadable hook input', 'unreadable hook input']);
   assert.deepEqual(logged[0].tool_input, { jobId: 'External-2' });
 });
 
@@ -403,6 +434,16 @@ test('e2e mock: with no after, any write fails the run; each run starts from the
   assert.equal(r.code, 1);
   assert.match(r.report, /run 1  FAIL  end state: My Journey changed/);
   assert.match(r.report, /run 2  FAIL  end state: My Journey changed with no "after" allowing it; now: Globex \/ Lead at Sent$/m);
+});
+
+test('e2e mock: a last turn with no after may not change what the last after allowed', async () => {
+  const flow = { fixture: 'full-25-jobs', turns: [{ say: 'Yes', after: { journey: [{ jobId: 'External-2', stage: 'Sent' }] } }, { say: 'Thanks' }] };
+  const ok = await e2e({ scenario: flow, plan: { Yes: { text: 'Applied.', calls: [{ name: 'pitchit_apply_with_cv', input: { jobId: 'External-2' } }] }, Thanks: { text: 'Good luck.' } } });
+  assert.equal(ok.code, 0, ok.report);
+  assert.deepEqual(fs.readdirSync(path.join(ok.dir, 'profiles', 'default')).filter(d => d.startsWith('plugin-mock')), [], 'the run removed its plugin copy');
+  const bad = await e2e({ scenario: flow, plan: { Yes: { text: 'Applied.', calls: [{ name: 'pitchit_apply_with_cv', input: { jobId: 'External-2' } }] }, Thanks: { text: 'Noted.', calls: [{ name: 'pitchit_add_journey_job', input: { company: 'Globex', role: 'Lead' } }] } } });
+  assert.equal(bad.code, 1);
+  assert.match(bad.report, /end state: My Journey changed/);
 });
 
 test('e2e: a failing judge rule fails the run', async () => {

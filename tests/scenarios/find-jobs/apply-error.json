@@ -7,7 +7,7 @@
         "pitchit_tool_calls": {
           "pitchit_apply_with_cv": 0
         },
-        "reply_contains": "OK?"
+        "reply_ends_with": "OK?"
       }
     },
     {

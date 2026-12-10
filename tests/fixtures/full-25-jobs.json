@@ -175,7 +175,7 @@
       "applyOn": "PitchIt",
       "pitchitJobPageUrl": "https://pitchit.co.il/app/jobs/external/6",
       "companyJobPageUrl": "https://careers.example.com/jobs/6",
-      "matchScore": 88,
+      "matchScore": 86,
       "matchBand": "Strong"
     },
     {
@@ -199,7 +199,7 @@
       "applyOn": "PitchIt",
       "pitchitJobPageUrl": "https://pitchit.co.il/app/jobs/external/7",
       "companyJobPageUrl": "https://careers.example.com/jobs/7",
-      "matchScore": 87,
+      "matchScore": 85,
       "matchBand": "Strong"
     },
     {
@@ -222,7 +222,7 @@
       "applyOn": "PitchIt",
       "pitchitJobPageUrl": "https://pitchit.co.il/app/jobs/external/8",
       "companyJobPageUrl": "https://careers.example.com/jobs/8",
-      "matchScore": 86,
+      "matchScore": 84,
       "matchBand": "Strong"
     },
     {
@@ -246,7 +246,7 @@
       "applyOn": "PitchIt",
       "pitchitJobPageUrl": "https://pitchit.co.il/app/jobs/external/9",
       "companyJobPageUrl": "https://careers.example.com/jobs/9",
-      "matchScore": 85,
+      "matchScore": 83,
       "matchBand": "Strong"
     },
     {
@@ -270,7 +270,7 @@
       "applyOn": "PitchIt",
       "pitchitJobPageUrl": "https://pitchit.co.il/app/jobs/external/10",
       "companyJobPageUrl": "https://careers.example.com/jobs/10",
-      "matchScore": 84,
+      "matchScore": 82,
       "matchBand": "Strong"
     },
     {

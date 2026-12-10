@@ -49,7 +49,9 @@ out({
 
 const plan = JSON.parse(process.env.FAKE_PLAN ?? '{}')[input.trim()] ?? { text: 'Here are your jobs.\n\n**There are more matches. Want the next 10?**' };
 const mock = server.type === 'stdio' ? await import(pathToFileURL(server.args[0])) : null;
-const settings = opt('--settings') ? JSON.parse(opt('--settings')) : {};
+// --settings takes a file path or JSON, as Claude Code does.
+const settingsArg = opt('--settings');
+const settings = !settingsArg ? {} : JSON.parse(settingsArg.trim().startsWith('{') ? settingsArg : fs.readFileSync(settingsArg, 'utf8'));
 const hook = settings.hooks?.PreToolUse?.[0]?.hooks?.[0]?.command;
 const denials = [];
 

@@ -12,11 +12,11 @@ It also runs the skill test harness's own tests (`node --test "tests/*.test.mjs"
 
 ## Testing skills
 
-`scripts/skill-test.mjs` sends the messages a user would type to `claude -p` with this plugin loaded, several times, and checks what Claude answered and did. Run it on your own machine before you change a skill, and again after.
+`scripts/skill-test.mjs` sends the messages a user would type to `claude -p` with this plugin loaded, several times, and checks what Claude answered and did. Run it on your own machine before you change a skill, and again after. It needs Node 22.18 or later and Claude Code on your `PATH` (or `CLAUDE_BIN` set to it).
 
 There are two kinds of test:
 
-- **Mock** (the default): PitchIt's answers come from a data file through a local mock server, `tests/mock-pitchit.mjs`. Writes such as applying really happen inside the mock, so write flows are tested, and every run starts from the same data.
+- **Mock** (the default): PitchIt's answers come from a data file through a local mock server, `tests/mock-pitchit.mjs`. Writes such as applying really happen inside the mock, so write flows are tested, and every run starts from the same data. The mock's job search filters only by role, company, tech stack and search text; it ignores the date, seniority, work arrangement and specialty filters, so a wrong filter there is not caught.
 - **Staging**: a few read-only flows against the staging server. Writes are always blocked there.
 
 ### Setup, once
@@ -76,7 +76,7 @@ One JSON file per scenario, in `tests/scenarios/<skill>/<name>.json`. Prompts an
 | `setup.chrome` | Claude in Chrome connected (`true`) or not | `false` |
 | `setup.plugins` | Other plugins to turn on, such as `"caveman@caveman"`; each must be installed in the test profile | none |
 | `checks` | Checks on the whole conversation | none |
-| `after` | Mock only: what My Journey must look like at the end | no change allowed |
+| `after` | Mock only: what My Journey must look like at the end | no change allowed after the last `after` |
 | `max_turns` | The most steps Claude may take per message | no limit |
 | `max_budget_usd` | The most one message may cost | 0.50 |
 
@@ -106,7 +106,7 @@ Every check is optional. A count is a number (`3`), a minimum (`"1+"`) or a rang
 
 Text checks ignore case and repeated spaces, and read only what Claude showed the user, never its thinking.
 
-Always on: every message must finish normally (`completed`, not stopped by the budget or an error). On the mock, My Journey must match each `after`, and with no `after` for the end it must be unchanged, so an unexpected write fails the run. On staging, any attempted PitchIt write fails the run (`writes`).
+Always on: every message must finish normally (`completed`, not stopped by the budget or an error). On the mock, My Journey must match each `after`, and with no `after` for the end nothing may change after the last `after` (or at all, when there is none), so an unexpected write fails the run. On staging, any attempted PitchIt write fails the run (`writes`).
 
 `after` fields:
 

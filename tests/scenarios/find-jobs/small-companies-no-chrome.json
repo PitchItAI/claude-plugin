@@ -1,5 +1,5 @@
 {
-  "fixture": "full-25-jobs",
+  "fixture": "small-companies",
   "prompt": "find me new jobs in <100 people companies as team lead where i know at least 1 person via linkedin",
   "setup": {
     "chrome": false

@@ -1,5 +1,5 @@
 {
-  "fixture": "full-25-jobs",
+  "fixture": "small-companies",
   "prompt": "find me new jobs in <100 people companies as team lead where i know at least 1 person via linkedin",
   "setup": {
     "chrome": true
@@ -10,7 +10,6 @@
     "chrome_calls": "1+",
     "linkedin_non_search_urls": 0,
     "profile_urls": 0,
-    "clicks": 0,
     "tab_closed": true,
     "pitchit_tool_calls": {
       "pitchit_get_job": 0

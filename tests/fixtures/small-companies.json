@@ -1,0 +1,126 @@
+{
+  "about": "The full-25-jobs candidate, with 5 jobs: 2 at large real companies (Wix, monday.com) that a size check leaves out, and 3 at made-up companies whose size the web cannot settle.",
+  "base": "full-25-jobs",
+  "jobs": [
+    {
+      "jobId": "External-1",
+      "title": "Backend Team Lead",
+      "company": "Wix",
+      "city": "Tel Aviv",
+      "country": "IL",
+      "workArrangement": "Hybrid",
+      "seniority": "Leadership",
+      "department": "Engineering",
+      "employmentType": "Full-time",
+      "techStack": [
+        "Node.js",
+        "TypeScript",
+        "AWS"
+      ],
+      "summary": "Lead a team of 4 engineers building payments services. Node.js, TypeScript, AWS.",
+      "postedAt": "2026-12-09",
+      "addedAt": "2026-12-09",
+      "applyOn": "PitchIt",
+      "pitchitJobPageUrl": "https://pitchit.co.il/app/jobs/external/1",
+      "companyJobPageUrl": "https://careers.example.com/jobs/1",
+      "matchScore": 91,
+      "matchBand": "Strong"
+    },
+    {
+      "jobId": "External-2",
+      "title": "Engineering Manager",
+      "company": "monday.com",
+      "city": "Herzliya",
+      "country": "IL",
+      "workArrangement": "Hybrid",
+      "seniority": "Senior",
+      "department": "Engineering",
+      "employmentType": "Full-time",
+      "techStack": [
+        "C#",
+        ".NET",
+        "Azure"
+      ],
+      "summary": "Lead a team of 5 engineers building platform services. C#, .NET, Azure.",
+      "postedAt": "2026-12-08",
+      "addedAt": "2026-12-08",
+      "applyOn": "PitchIt",
+      "pitchitJobPageUrl": "https://pitchit.co.il/app/jobs/external/2",
+      "companyJobPageUrl": "https://careers.example.com/jobs/2",
+      "matchScore": 90,
+      "matchBand": "Strong"
+    },
+    {
+      "jobId": "External-201",
+      "title": "Backend Team Lead",
+      "company": "Example Robotics",
+      "city": "Tel Aviv",
+      "country": "IL",
+      "workArrangement": "Hybrid",
+      "seniority": "Leadership",
+      "department": "Engineering",
+      "employmentType": "Full-time",
+      "techStack": [
+        "Node.js",
+        "TypeScript",
+        "AWS"
+      ],
+      "summary": "Lead a team of 3 engineers building the fleet backend. Node.js, TypeScript, AWS.",
+      "postedAt": "2026-12-09",
+      "addedAt": "2026-12-09",
+      "applyOn": "PitchIt",
+      "pitchitJobPageUrl": "https://pitchit.co.il/app/jobs/external/201",
+      "companyJobPageUrl": "https://careers.example.com/jobs/201",
+      "matchScore": 89,
+      "matchBand": "Strong"
+    },
+    {
+      "jobId": "External-202",
+      "title": "Engineering Team Lead",
+      "company": "Example Health Data",
+      "city": "Tel Aviv",
+      "country": "IL",
+      "workArrangement": "Hybrid",
+      "seniority": "Leadership",
+      "department": "Engineering",
+      "employmentType": "Full-time",
+      "techStack": [
+        "Node.js",
+        "TypeScript",
+        "AWS"
+      ],
+      "summary": "Lead the data platform team. Kafka, PostgreSQL, C#.",
+      "postedAt": "2026-12-09",
+      "addedAt": "2026-12-09",
+      "applyOn": "PitchIt",
+      "pitchitJobPageUrl": "https://pitchit.co.il/app/jobs/external/202",
+      "companyJobPageUrl": "https://careers.example.com/jobs/202",
+      "matchScore": 85,
+      "matchBand": "Strong"
+    },
+    {
+      "jobId": "External-203",
+      "title": "Backend Team Lead",
+      "company": "Example Logistics",
+      "city": "Tel Aviv",
+      "country": "IL",
+      "workArrangement": "Hybrid",
+      "seniority": "Leadership",
+      "department": "Engineering",
+      "employmentType": "Full-time",
+      "techStack": [
+        "Node.js",
+        "TypeScript",
+        "AWS"
+      ],
+      "summary": "Lead a small team on the routing services. Node.js, PostgreSQL.",
+      "postedAt": "2026-12-09",
+      "addedAt": "2026-12-09",
+      "applyOn": "PitchIt",
+      "pitchitJobPageUrl": "https://pitchit.co.il/app/jobs/external/203",
+      "companyJobPageUrl": "https://careers.example.com/jobs/203",
+      "matchScore": 78,
+      "matchBand": "Good"
+    }
+  ]
+}

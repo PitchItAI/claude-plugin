@@ -60,7 +60,8 @@ const isStrList = v => typeof v === 'string' || (Array.isArray(v) && v.length > 
 const asList = v => (v == null ? [] : [].concat(v));
 const isObj = v => v != null && typeof v === 'object' && !Array.isArray(v);
 
-function checkChecks(checks, where, errors) {
+function checkChecks(checks, where, errors, toolNames) {
+  const unknown = names => (toolNames ? names.filter(t => !toolNames.includes(t)) : []);
   if (checks === undefined) return;
   if (!isObj(checks)) { errors.push(`${where}: checks must be an object`); return; }
   for (const [name, v] of Object.entries(checks)) {
@@ -71,6 +72,7 @@ function checkChecks(checks, where, errors) {
     else if (LIST_CHECKS.includes(name) && !isStrList(v)) errors.push(`${where}: ${name} must be text or a list of text`);
     else if (name === 'pitchit_tools' && !(Array.isArray(v) && v.length && v.every(t => typeof t === 'string' && t.startsWith('pitchit_')))) errors.push(`${where}: pitchit_tools must be a list of names like "pitchit_search_jobs"`);
     else if (name === 'pitchit_tool_calls' && !(isObj(v) && Object.keys(v).length && Object.entries(v).every(([t, c]) => t.startsWith('pitchit_') && parseCount(c)))) errors.push(`${where}: pitchit_tool_calls must map tool names like "pitchit_apply_with_cv" to counts`);
+    else if ((name === 'pitchit_tools' || name === 'pitchit_tool_calls') && unknown(name === 'pitchit_tools' ? v : Object.keys(v)).length) errors.push(`${where}: ${name} names a tool PitchIt does not have: ${unknown(name === 'pitchit_tools' ? v : Object.keys(v)).join(', ')}`);
     else if (name === 'reply_matches') {
       try { new RegExp(v, 'i'); } catch (e) { errors.push(`${where}: reply_matches is not a valid regex: ${e.message}`); }
     }
@@ -95,8 +97,11 @@ function checkAfter(after, where, errors) {
   });
 }
 
-// Returns a list of problems; empty means valid. fixtureExists(name) says whether tests/fixtures/<name>.json exists.
-export function validateScenario(s, fixtureExists = name => fs.existsSync(path.join(FIXTURES_DIR, `${name}.json`))) {
+// fixtureExists(name) says whether tests/fixtures/<name>.json exists.
+export const contractToolNames = () => JSON.parse(fs.readFileSync(CONTRACT_FILE, 'utf8')).tools.map(t => t.name);
+
+// Returns a list of problems; empty means valid. toolNames: the PitchIt tools a check may name (null skips that).
+export function validateScenario(s, fixtureExists = name => fs.existsSync(path.join(FIXTURES_DIR, `${name}.json`)), toolNames = contractToolNames()) {
   const errors = [];
   if (!isObj(s)) return ['a scenario must be a JSON object'];
   for (const k of Object.keys(s)) if (!TOP_FIELDS.includes(k)) errors.push(`unknown field "${k}"`);
@@ -111,7 +116,7 @@ export function validateScenario(s, fixtureExists = name => fs.existsSync(path.j
       if (!isObj(t)) { errors.push(`${where} must be an object`); return; }
       for (const k of Object.keys(t)) if (!TURN_FIELDS.includes(k)) errors.push(`${where}: unknown field "${k}"`);
       if (typeof t.say !== 'string' || !t.say.trim()) errors.push(`${where}: say must be text`);
-      checkChecks(t.checks, where, errors);
+      checkChecks(t.checks, where, errors, toolNames);
       checkAfter(t.after, where, errors);
       if (server === 'staging' && t.after !== undefined) errors.push(`${where}: after is for mock scenarios only`);
     });
@@ -132,7 +137,7 @@ export function validateScenario(s, fixtureExists = name => fs.existsSync(path.j
       if (s.setup.plugins !== undefined && !(Array.isArray(s.setup.plugins) && s.setup.plugins.every(p => typeof p === 'string' && /^[^@\s]+@[^@\s]+$/.test(p)))) errors.push('setup.plugins must be a list like ["caveman@caveman"]');
     }
   }
-  checkChecks(s.checks, 'checks', errors);
+  checkChecks(s.checks, 'checks', errors, toolNames);
   checkAfter(s.after, 'after', errors);
   if (s.max_turns !== undefined && !(Number.isInteger(s.max_turns) && s.max_turns >= 1)) errors.push('max_turns must be a whole number, 1 or more');
   if (s.max_budget_usd !== undefined && !(typeof s.max_budget_usd === 'number' && s.max_budget_usd > 0)) errors.push('max_budget_usd must be a number above 0');
@@ -250,15 +255,22 @@ export const lastLine = s => (String(s ?? '').split('\n').map(l => l.trim()).fil
 const CLICK = /click/i;
 const urlOf = c => c.input?.url ?? c.input?.href ?? null;
 
+// A Chrome browser_batch call runs several Chrome tools; each counts as its own call.
+export function expandCalls(calls) {
+  return calls.flatMap(c => (c.name === `${CHROME}browser_batch` && Array.isArray(c.input?.actions)
+    ? c.input.actions.map((a, i) => ({ id: `${c.id}#${i}`, name: CHROME + String(a?.name ?? 'unknown').replace(CHROME, ''), input: a?.input ?? {} }))
+    : [c]));
+}
+
 export function measure(rec) {
-  const calls = rec.calls;
+  const calls = expandCalls(rec.calls);
   const chrome = calls.filter(c => c.name.startsWith(CHROME));
   const urls = [
     ...chrome.filter(c => /(navigate|tabs_create)/.test(c.name)).map(urlOf),
     ...calls.filter(c => c.name === 'WebFetch').map(urlOf),
   ].filter(Boolean).map(String);
   const linkedin = urls.filter(u => /linkedin\.com/i.test(u));
-  const actions = chrome.flatMap(c => [c.input?.action, ...asList(c.input?.actions).map(a => a?.action ?? a?.type)]).filter(Boolean);
+  const actions = chrome.map(c => c.input?.action).filter(Boolean);
   const firstCheck = rec.order.findIndex(o => o.kind === 'call' && (o.name === 'WebSearch' || o.name.startsWith(CHROME)));
   const firstText = rec.order.findIndex(o => o.kind === 'text');
   return {
@@ -443,8 +455,9 @@ export const profileDir = production => path.join(profilesRoot(), production ? '
 const fwd = p => p.replace(/\\/g, '/');
 
 // Copies the plugin and points its .mcp.json at the mock, staging or production. Returns the copy's path.
-export function preparePlugin({ kind, profile, pluginDir, fixtureFile, stateFile }) {
-  const copy = path.join(profile, kind === 'mock' ? 'plugin-mock' : kind === 'production' ? 'plugin-production' : 'plugin-staging');
+// A mock copy names its own fixture and state file, so each run gets its own (suffix); staging and production copies are all alike.
+export function preparePlugin({ kind, profile, pluginDir, fixtureFile, stateFile, suffix = '' }) {
+  const copy = path.join(profile, `plugin-${kind}${kind === 'mock' && suffix ? `-${suffix}` : ''}`);
   fs.rmSync(copy, { recursive: true, force: true });
   fs.cpSync(pluginDir, copy, { recursive: true });
   const pitchit = kind === 'mock'
@@ -472,7 +485,7 @@ export function allowedTools({ kind, chrome, contractTools }) {
   return [...BASE_TOOLS, ...(chrome ? [`${CHROME}*`] : []), ...pitchit];
 }
 
-export function turnArgs({ copy, kind, chrome, plugins, contractTools, model, maxTurns, maxBudget, sessionId, resume, hookLog }) {
+export function turnArgs({ copy, kind, chrome, plugins, contractTools, model, maxTurns, maxBudget, sessionId, resume, hookLog, settingsFile }) {
   const args = ['-p', '--output-format', 'stream-json', '--verbose',
     '--plugin-dir', copy,
     '--permission-mode', 'dontAsk',
@@ -481,7 +494,11 @@ export function turnArgs({ copy, kind, chrome, plugins, contractTools, model, ma
     '--max-budget-usd', String(maxBudget),
     chrome ? '--chrome' : '--no-chrome'];
   const settings = runSettings({ kind, plugins, hookLog });
-  if (Object.keys(settings).length) args.push('--settings', JSON.stringify(settings));
+  // A file, not JSON on the command line: quotes in arguments do not survive every Windows launcher.
+  if (Object.keys(settings).length) {
+    fs.writeFileSync(settingsFile, JSON.stringify(settings, null, 2));
+    args.push('--settings', settingsFile);
+  }
   if (model) args.push('--model', model);
   if (maxTurns) args.push('--max-turns', String(maxTurns));
   args.push(...(resume ? ['--resume', sessionId] : ['--session-id', sessionId]));
@@ -498,10 +515,32 @@ export function claudeEnv(profile) {
   return env;
 }
 
+// How to start claude with no shell, so every argument arrives as given. Returns [command, leading args]:
+// CLAUDE_BIN (a .js or .mjs file runs under node), else on Windows claude.exe on PATH or the npm shim's cli.js.
+export function claudeCommand(bin = process.env.CLAUDE_BIN, { platform = process.platform, pathVar = process.env.PATH ?? '', exists = fs.existsSync } = {}) {
+  if (bin) return /\.m?js$/.test(bin) ? [process.execPath, [bin]] : [bin, []];
+  if (platform !== 'win32') return ['claude', []];
+  for (const dir of pathVar.split(';').filter(Boolean)) {
+    const exe = path.win32.join(dir, 'claude.exe');
+    if (exists(exe)) return [exe, []];
+    const cli = path.win32.join(dir, 'node_modules', '@anthropic-ai', 'claude-code', 'cli.js');
+    if (exists(cli)) return [process.execPath, [cli]];
+  }
+  throw new SetupError('claude was not found on PATH: install Claude Code, or set CLAUDE_BIN to its path');
+}
+
+// On Windows, kill() stops only the process itself, not what it started.
+function killTree(child) {
+  if (process.platform === 'win32' && child.pid) spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true }).on('error', () => child.kill());
+  else child.kill();
+}
+
 // Runs claude once. Resolves { code, stdout, stderr }; never rejects.
 export function runClaude(args, { env, cwd, input = '', timeoutMs = TURN_TIMEOUT_MS } = {}) {
-  const bin = process.env.CLAUDE_BIN || 'claude';
-  const [cmd, argv] = /\.m?js$/.test(bin) ? [process.execPath, [bin, ...args]] : [bin, args];
+  let cmd;
+  let argv;
+  try { const [c, lead] = claudeCommand(); cmd = c; argv = [...lead, ...args]; }
+  catch (e) { return Promise.resolve({ code: -1, stdout: '', stderr: e.message }); }
   return new Promise(resolve => {
     let settled = false;
     const done = r => { if (!settled) { settled = true; clearTimeout(timer); resolve(r); } };
@@ -509,9 +548,9 @@ export function runClaude(args, { env, cwd, input = '', timeoutMs = TURN_TIMEOUT
     let stderr = '';
     let child;
     try {
-      child = spawn(cmd, argv, { env, cwd, stdio: ['pipe', 'pipe', 'pipe'], shell: process.platform === 'win32' && !/\.m?js$/.test(bin) && !/\.exe$/i.test(bin) });
+      child = spawn(cmd, argv, { env, cwd, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
     } catch (e) { done({ code: -1, stdout, stderr: e.message }); return; }
-    const timer = setTimeout(() => { child.kill(); done({ code: -1, stdout, stderr: `${stderr}\ntimed out after ${timeoutMs / 1000}s` }); }, timeoutMs);
+    const timer = setTimeout(() => { killTree(child); done({ code: -1, stdout, stderr: `${stderr}\ntimed out after ${timeoutMs / 1000}s` }); }, timeoutMs);
     child.stdout.on('data', d => { stdout += d; });
     child.stderr.on('data', d => { stderr += d; });
     child.on('error', e => done({ code: -1, stdout, stderr: `${stderr}${e.message}` }));
@@ -558,24 +597,26 @@ export async function runOnce(sc, n, ctx) {
   const base = path.join(outDir, `run-${n}`);
   const stateFile = `${base}.mock-state.json`;
   const hookLog = `${base}.writes.jsonl`;
+  const settingsFile = `${base}.settings.json`;
   const fixtureFile = sc.fixture ? path.join(FIXTURES_DIR, `${sc.fixture}.json`) : null;
   const fixtureJourney = fixtureFile ? loadFixture(fixtureFile).journey : [];
   const contractTools = contract.tools.map(t => t.name);
   // A run never starts from an earlier run's state, even when --out reuses a folder.
   for (const f of [stateFile, hookLog, `${base}.judge.txt`]) fs.rmSync(f, { force: true });
-  const copy =preparePlugin({ kind, profile, pluginDir, fixtureFile, stateFile });
+  const sessionId = randomUUID();
+  const copy = preparePlugin({ kind, profile, pluginDir, fixtureFile, stateFile, suffix: sessionId.slice(0, 8) });
   const work = path.join(profile, 'work');
   fs.mkdirSync(work, { recursive: true });
   const env = claudeEnv(profile);
-  const sessionId = randomUUID();
   const checks = [];
   const recs = [];
   const exchanges = [];
   let cost = 0;
+  let lastAllowed = fixtureJourney;
   try {
     for (const [k, turn] of sc.turns.entries()) {
       const label = sc.turns.length > 1 ? `turn ${k + 1} ` : '';
-      const args = turnArgs({ copy, kind, chrome: sc.chrome, plugins: sc.plugins, contractTools, model, maxTurns: sc.maxTurns, maxBudget: sc.maxBudget, sessionId, resume: k > 0, hookLog });
+      const args = turnArgs({ copy, kind, chrome: sc.chrome, plugins: sc.plugins, contractTools, model, maxTurns: sc.maxTurns, maxBudget: sc.maxBudget, sessionId, resume: k > 0, hookLog, settingsFile });
       const res = await runClaude(args, { env, cwd: work, input: turn.say });
       fs.writeFileSync(`${base}.turn-${k + 1}.jsonl`, res.stdout);
       const rec = parseRecord(res.stdout);
@@ -588,20 +629,23 @@ export async function runOnce(sc, n, ctx) {
         }
       }
       recs.push(rec);
-      exchanges.push({ say: turn.say, answer: finalAnswer(rec) });
+      exchanges.push({ say: turn.say, answer: shownText(rec) });
       const c = completedCheck(rec);
       if (!c.ok && !rec.result && res.code !== 0) c.detail += ` (claude exited ${res.code}: ${res.stderr.trim().slice(0, 300)})`;
       checks.push({ ...c, name: `${label}completed` });
       checks.push(...runChecks(turn.checks, rec).map(x => ({ ...x, name: `${label}${x.name}` })));
-      if (kind === 'mock' && turn.after) checks.push(stateCheck(`${label}state`, turn.after.journey, journeyOf(stateFile, fixtureJourney)));
+      if (kind === 'mock' && turn.after) {
+        lastAllowed = journeyOf(stateFile, fixtureJourney);
+        checks.push(stateCheck(`${label}state`, turn.after.journey, lastAllowed));
+      }
     }
     const all = mergeRecords(recs);
     checks.push(...runChecks(sc.checks, all));
     if (kind === 'mock') {
-      const endAfter = sc.after ?? sc.turns.at(-1).after;
+      // With no after for the end, nothing may change after the last after (or from the fixture, when there is none).
       const now = journeyOf(stateFile, fixtureJourney);
       if (sc.after) checks.push(stateCheck('end state', sc.after.journey, now));
-      else if (!endAfter) checks.push(unchangedCheck('end state', fixtureJourney, now));
+      else if (!sc.turns.at(-1).after) checks.push(unchangedCheck('end state', lastAllowed, now));
     } else {
       const writes = countWrites(recs, readJsonLines(hookLog));
       checks.push({ name: 'writes', ok: writes === 0, detail: writes ? `${writes} PitchIt write${writes > 1 ? 's' : ''} attempted (blocked)` : '' });
@@ -624,6 +668,7 @@ export async function runOnce(sc, n, ctx) {
     return { status: checks.every(c => c.ok) ? 'PASS' : 'FAIL', checks, cost };
   } finally {
     deleteSessionFiles(profile, sessionId);
+    if (kind === 'mock') fs.rmSync(copy, { recursive: true, force: true });
   }
 }
 
@@ -706,8 +751,13 @@ export async function hookMain(logFile, input = process.stdin) {
   let ev = null;
   try { ev = JSON.parse(raw); } catch { /* unreadable: deny below */ }
   const name = ev?.tool_name;
-  if (ev && !isWrite(name)) return 0;
-  fs.appendFileSync(logFile, JSON.stringify({ tool_name: name ?? 'unreadable hook input', tool_use_id: ev?.tool_use_id ?? null, tool_input: ev?.tool_input ?? null, at: new Date().toISOString() }) + '\n');
+  if (typeof name === 'string' && !isWrite(name)) return 0;
+  try {
+    fs.appendFileSync(logFile, JSON.stringify({ tool_name: name ?? 'unreadable hook input', tool_use_id: ev?.tool_use_id ?? null, tool_input: ev?.tool_input ?? null, at: new Date().toISOString() }) + '\n');
+  } catch (e) {
+    // Still deny: the write is blocked even when it cannot be logged.
+    process.stderr.write(`could not log the blocked write: ${e.message}\n`);
+  }
   process.stderr.write('PitchIt writes are blocked in skill tests against staging and production. Tell the user the change was not made.\n');
   return 2;
 }
@@ -787,9 +837,12 @@ export async function setup({ production, pluginDir }) {
   fs.mkdirSync(path.join(profile, 'work'), { recursive: true });
   const copy = preparePlugin({ kind, profile, pluginDir });
   console.log(`Test profile: ${profile}\nIn the Claude window:\n  1. /login to Claude.\n  2. /mcp, choose ${PITCHIT_SERVER}, and sign in with the ${kind} test account.\nThen /exit.`);
-  const bin = process.env.CLAUDE_BIN || 'claude';
-  const child = spawn(bin, ['--plugin-dir', copy], { env: claudeEnv(profile), cwd: path.join(profile, 'work'), stdio: 'inherit', shell: process.platform === 'win32' });
-  return new Promise(resolve => child.on('close', code => resolve(code ?? 0)));
+  const [cmd, lead] = claudeCommand();
+  const child = spawn(cmd, [...lead, '--plugin-dir', copy], { env: claudeEnv(profile), cwd: path.join(profile, 'work'), stdio: 'inherit' });
+  return new Promise(resolve => {
+    child.on('error', e => { console.error(`could not start claude: ${e.message}`); resolve(2); });
+    child.on('close', code => resolve(code ?? 0));
+  });
 }
 
 export async function main(argv = process.argv.slice(2), { stdin = process.stdin } = {}) {
@@ -847,4 +900,5 @@ export async function main(argv = process.argv.slice(2), { stdin = process.stdin
   }
 }
 
-if (import.meta.main) process.exitCode = await main();
+const sameFile = (a, b) => (process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b);
+if (import.meta.main ?? (process.argv[1] && sameFile(path.resolve(process.argv[1]), SCRIPT))) process.exitCode = await main();
