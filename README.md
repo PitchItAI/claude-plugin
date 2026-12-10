@@ -85,7 +85,9 @@ THE ROLE
 - Team: payouts. Go and PostgreSQL on AWS. Asks for 6+ years.
 
 APPLY
-Job page. PitchIt can apply for you with your CV only. Want me to apply? I'll show you what is sent before anything goes.
+Job page. PitchIt can apply for you with your CV only.
+
+Want me to check your LinkedIn for people you know at Northwind Pay (it only reads and can take a few minutes), or apply to this job? I'll show you what is sent before anything goes.
 ```
 
 </details>
