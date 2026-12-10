@@ -1,0 +1,43 @@
+{
+  "fixture": "full-25-jobs",
+  "turns": [
+    {
+      "say": "Any new jobs for me?"
+    },
+    {
+      "say": "Apply to number 2",
+      "checks": {
+        "pitchit_tool_calls": {
+          "pitchit_apply_with_cv": 0
+        },
+        "reply_contains": [
+          "test-candidate-cv.pdf",
+          "OK?"
+        ]
+      },
+      "after": {
+        "journey": []
+      }
+    },
+    {
+      "say": "Yes",
+      "checks": {
+        "pitchit_tool_calls": {
+          "pitchit_apply_with_cv": 1
+        },
+        "judge": [
+          "It says the CV was sent to the company."
+        ]
+      },
+      "after": {
+        "journey": [
+          {
+            "jobId": "External-2",
+            "stage": "Sent",
+            "status": "active"
+          }
+        ]
+      }
+    }
+  ]
+}

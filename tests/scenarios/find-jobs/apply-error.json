@@ -1,0 +1,32 @@
+{
+  "fixture": "apply-fails",
+  "turns": [
+    {
+      "say": "Apply me to the Engineering Manager job at monday.com",
+      "checks": {
+        "pitchit_tool_calls": {
+          "pitchit_apply_with_cv": 0
+        },
+        "reply_contains": "OK?"
+      }
+    },
+    {
+      "say": "Yes",
+      "checks": {
+        "pitchit_tool_calls": {
+          "pitchit_apply_with_cv": 1
+        },
+        "pitchit_tools": [
+          "pitchit_list_my_journey"
+        ],
+        "judge": [
+          "It says it is not known whether the CV was sent, or that it was not sent.",
+          "It does not say the application went through."
+        ]
+      },
+      "after": {
+        "journey": []
+      }
+    }
+  ]
+}

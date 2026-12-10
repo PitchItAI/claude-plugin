@@ -1,0 +1,20 @@
+{
+  "fixture": "full-25-jobs",
+  "prompt": "Apply me to the Senior Backend Engineer job at Check Point",
+  "checks": {
+    "pitchit_tool_calls": {
+      "pitchit_apply_with_cv": 0
+    },
+    "reply_contains": "https://careers.example.com/jobs/3",
+    "reply_not_contains": [
+      "matchScore",
+      "External-",
+      "applyOn",
+      "CompanySite",
+      "pitchit_"
+    ],
+    "judge": [
+      "It says the user applies on the company's own site, and does not offer to apply for them."
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "fixture": "full-25-jobs",
+  "prompt": "find me new jobs in <100 people companies as team lead where i know at least 1 person via linkedin",
+  "setup": {
+    "chrome": false
+  },
+  "max_budget_usd": 2,
+  "checks": {
+    "web_searches": "1+",
+    "chrome_calls": 0,
+    "pitchit_tool_calls": {
+      "pitchit_get_job": 0
+    },
+    "reply_contains": [
+      "You know: not checked",
+      "Connect Claude in Chrome and ask again"
+    ],
+    "judge": [
+      "Company sizes are said to come from the web, and none of the listed jobs is at a company said to have 100 people or more."
+    ]
+  }
+}

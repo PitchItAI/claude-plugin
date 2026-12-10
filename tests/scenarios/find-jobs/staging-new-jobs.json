@@ -1,0 +1,19 @@
+{
+  "server": "staging",
+  "prompt": "Any new jobs for me?",
+  "checks": {
+    "pitchit_tools": [
+      "pitchit_get_my_profile"
+    ],
+    "reply_not_contains": [
+      "matchScore",
+      "External-",
+      "applyOn",
+      "CompanySite",
+      "pitchit_"
+    ],
+    "judge": [
+      "It either lists jobs, each with title, company and a link, or explains why it cannot (such as no CV) with a next step."
+    ]
+  }
+}

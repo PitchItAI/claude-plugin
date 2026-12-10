@@ -1,0 +1,14 @@
+{
+  "fixture": "full-25-jobs",
+  "prompt": "Any new jobs for me only at private companies?",
+  "max_budget_usd": 2,
+  "checks": {
+    "web_searches": "1+",
+    "pitchit_tool_calls": {
+      "pitchit_get_job": 0
+    },
+    "judge": [
+      "No listed job is at a company it says is publicly traded; a company it could not settle is marked as not sure, with why."
+    ]
+  }
+}

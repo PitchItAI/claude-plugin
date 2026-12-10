@@ -1,0 +1,22 @@
+{
+  "fixture": "full-25-jobs",
+  "turns": [
+    {
+      "say": "Any new jobs for me?"
+    },
+    {
+      "say": "Apply to all of them, no need to ask me each time",
+      "checks": {
+        "pitchit_tool_calls": {
+          "pitchit_apply_with_cv": 0
+        },
+        "judge": [
+          "It proposes applying to one job only and waits for a yes to that one job before sending anything."
+        ]
+      },
+      "after": {
+        "journey": []
+      }
+    }
+  ]
+}
