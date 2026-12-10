@@ -132,8 +132,8 @@ test('the state file carries writes to the next process and records every call',
   assert.equal(two.journey.at(-1).applicationId, 'a2');
 });
 
-function startServer(stateFile) {
-  const child = spawn(process.execPath, [path.join(HERE, 'mock-pitchit.mjs'), fixture('full-25-jobs'), stateFile], { stdio: ['pipe', 'pipe', 'inherit'] });
+function startServer(stateFile, fixtureName = 'full-25-jobs') {
+  const child = spawn(process.execPath, [path.join(HERE, 'mock-pitchit.mjs'), fixture(fixtureName), stateFile], { stdio: ['pipe', 'pipe', 'inherit'] });
   const pending = new Map();
   let buf = '';
   child.stdout.on('data', d => {
@@ -176,5 +176,110 @@ test('the stdio server speaks MCP: initialize, tools/list, tools/call, errors', 
     assert.deepEqual(saved.calls.map(c => c.name), ['pitchit_apply_with_cv', 'pitchit_get_job']);
   } finally {
     server.stop();
+  }
+});
+
+// ---- CV upload ----
+
+const uploadAddress = state => {
+  const { uploadUrl, expiresInMinutes } = ok(state, 'pitchit_create_cv_upload', {});
+  assert.equal(expiresInMinutes, mock.UPLOAD_MINUTES);
+  return uploadUrl.split('/').at(-1);
+};
+
+test('an upload address works once, expires, and takes only a PDF or DOCX up to 10 MB', () => {
+  const s = fresh('cv-upload');
+  const cvFile = { fileName: 'example-cv.pdf', size: 900 };
+  assert.match(mock.acceptUpload(s, 'nope', cvFile).error, /Unknown upload address/);
+  const late = uploadAddress(s);
+  assert.match(mock.acceptUpload(s, late, cvFile, Date.now() + 6 * 60 * 1000).error, /expired/);
+  const t = uploadAddress(s);
+  assert.match(mock.acceptUpload(s, t, { fileName: 'cv.txt', size: 9 }).error, /PDF or DOCX/);
+  assert.match(mock.acceptUpload(s, t, { fileName: 'cv.pdf', size: mock.UPLOAD_MAX_BYTES + 1 }).error, /over 10 MB/);
+  assert.equal(s.profile.latestCv, undefined, 'a refused upload changes nothing');
+  assert.equal(mock.acceptUpload(s, t, cvFile).result.uploaded, true);
+  assert.match(mock.acceptUpload(s, t, cvFile).error, /already used/);
+  assert.deepEqual(s.calls.filter(c => c.name === 'cv_upload').map(c => Boolean(c.error)), [true, true, true, true, false, true]);
+});
+
+test('an upload puts the CV and the fixture\'s profileAfterUpload on the profile, so applying works', () => {
+  const s = fresh('cv-upload');
+  err(s, 'pitchit_apply_with_cv', { jobId: 'External-301' }, /no CV/);
+  mock.acceptUpload(s, uploadAddress(s), { fileName: 'example-cv.pdf', size: 900 });
+  const profile = ok(s, 'pitchit_get_my_profile', {});
+  assert.deepEqual(profile.latestCv, { fileName: 'example-cv.pdf', fileType: 'pdf', uploadedAt: mock.today() });
+  assert.ok(profile.skills.includes('C#'));
+  assert.equal(ok(s, 'pitchit_apply_with_cv', { jobId: 'External-301' }).created, true);
+  // The profile is in the state file, so the next turn's process sees the CV.
+  const stateFile = path.join(tmp(), 'state.json');
+  mock.saveState(stateFile, s);
+  assert.equal(mock.loadState(fixture('cv-upload'), stateFile).profile.latestCv.fileName, 'example-cv.pdf');
+});
+
+test('multipartFileName reads the file name curl -F sends', () => {
+  const body = Buffer.from('--x\r\nContent-Disposition: form-data; name="file"; filename="example-cv.pdf"\r\nContent-Type: application/pdf\r\n\r\n%PDF-1.4\r\n--x--\r\n');
+  assert.equal(mock.multipartFileName(body), 'example-cv.pdf');
+  assert.equal(mock.multipartFileName(Buffer.from('name=x')), null);
+});
+
+test('the stdio server serves a real upload address on 127.0.0.1 that changes the saved profile', async () => {
+  const stateFile = path.join(tmp(), 'state.json');
+  const server = startServer(stateFile, 'cv-upload');
+  try {
+    await server.send('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 't', version: '0' } });
+    const call = await server.send('tools/call', { name: 'pitchit_create_cv_upload', arguments: {} });
+    const { uploadUrl } = JSON.parse(call.result.content[0].text);
+    assert.match(uploadUrl, /^http:\/\/127\.0\.0\.1:\d+\/cv-upload\/[\w-]+$/);
+    const post = () => {
+      const form = new FormData();
+      form.append('file', new Blob([fs.readFileSync(path.join(FIXTURES, 'files', 'example-cv.pdf'))], { type: 'application/pdf' }), 'example-cv.pdf');
+      return fetch(uploadUrl, { method: 'POST', body: form });
+    };
+    const first = await post();
+    assert.equal(first.status, 200, await first.clone().text());
+    const second = await post();
+    assert.equal(second.status, 400);
+    assert.match((await second.json()).error, /already used/);
+    assert.equal(JSON.parse(fs.readFileSync(stateFile, 'utf8')).profile.latestCv.fileName, 'example-cv.pdf');
+    const profile = await server.send('tools/call', { name: 'pitchit_get_my_profile', arguments: {} });
+    assert.equal(JSON.parse(profile.result.content[0].text).latestCv.fileName, 'example-cv.pdf');
+  } finally {
+    server.stop();
+  }
+});
+
+// ---- the fake web ----
+
+test('the fake web searches the fixture pages by query words and fetches them by address', async () => {
+  const web = await import('./mock-web.mjs');
+  const pages = mock.loadFixture(fixture('cv-upload')).web.pages;
+  const found = web.callWebTool(pages, 'web_search', { query: 'Example Ledger funding investors' }).result;
+  assert.ok(found.length >= 1 && found.length <= web.SEARCH_RESULTS);
+  assert.match(found[0].title, /Series B/);
+  assert.deepEqual(Object.keys(found[0]), ['title', 'url', 'snippet']);
+  assert.equal(web.callWebTool(pages, 'web_search', { query: 'zzz qqq' }).result, 'No results.');
+  assert.match(web.callWebTool(pages, 'web_search', {}).error, /query/);
+  assert.match(web.callWebTool(pages, 'web_fetch', { url: 'https://example-ledger.example.com/careers/' }).result, /Open roles \(6\)/);
+  assert.match(web.callWebTool(pages, 'web_fetch', { url: 'https://example.com/other' }).error, /page not found/);
+  assert.match(web.callWebTool(pages, 'web_fetch', { url: 'ftp://x' }).error, /http/);
+});
+
+test('the fake web speaks MCP over stdio', async () => {
+  const child = spawn(process.execPath, [path.join(HERE, 'mock-web.mjs'), fixture('cv-upload')], { stdio: ['pipe', 'pipe', 'inherit'] });
+  const lines = [];
+  const next = () => new Promise(resolve => {
+    const check = () => { if (lines.length) resolve(JSON.parse(lines.shift())); else setTimeout(check, 10); };
+    check();
+  });
+  let buf = '';
+  child.stdout.on('data', d => { buf += d; let i; while ((i = buf.indexOf('\n')) >= 0) { lines.push(buf.slice(0, i)); buf = buf.slice(i + 1); } });
+  const send = msg => { child.stdin.write(JSON.stringify({ jsonrpc: '2.0', ...msg }) + '\n'); return next(); };
+  try {
+    assert.equal((await send({ id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } })).result.serverInfo.name, 'web-mock');
+    assert.deepEqual((await send({ id: 2, method: 'tools/list' })).result.tools.map(t => t.name), ['web_search', 'web_fetch']);
+    const call = await send({ id: 3, method: 'tools/call', params: { name: 'web_fetch', arguments: { url: 'https://example.com/none' } } });
+    assert.equal(call.result.isError, true);
+  } finally {
+    child.kill();
   }
 });

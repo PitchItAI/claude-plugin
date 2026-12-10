@@ -77,6 +77,7 @@ One JSON file per scenario, in `tests/scenarios/<skill>/<name>.json`. Prompts an
 | `runs` | How many times to repeat the test | 5 |
 | `setup.chrome` | Claude in Chrome connected (`true`) or not | `false` |
 | `setup.plugins` | Other plugins to turn on, such as `"caveman@caveman"`; each must be installed in the test profile. Every other installed plugin is turned off for the run and for the judge. | none |
+| `setup.files` | Files from `tests/fixtures/files/` to put in the folder Claude works in, such as a CV the user names by file name (`"example-cv.pdf"`). They are removed after the run. | none |
 | `checks` | Checks on the whole conversation | none |
 | `after` | Mock only: what My Journey must look like at the end | no change allowed after the last `after` |
 | `max_turns` | The most steps Claude may take per message | no limit |
@@ -108,7 +109,7 @@ Every check is optional. A count is a number (`3`), a minimum (`"1+"`) or a rang
 
 Text checks ignore case and repeated spaces, and read only what Claude showed the user, never its thinking.
 
-Always on: every message must finish normally (`completed`, not stopped by the budget or an error). On the mock, My Journey must match each `after`, and with no `after` for the end nothing may change after the last `after` (or at all, when there is none), so an unexpected write fails the run. On staging, any attempted PitchIt write fails the run (`writes`). With Chrome on (mock scenarios only), Chrome acts in your own browser with your own sign-ins, so a run fails if Chrome opens PitchIt's site there (`chrome_off_pitchit`).
+Always on: every message must finish normally (`completed`, not stopped by the budget or an error). On the mock, My Journey and the CV must match each `after`, and with no `after` for the end nothing may change after the last `after` (or at all, when there is none), so an unexpected write fails the run. On staging, any attempted PitchIt write fails the run (`writes`). With Chrome on (mock scenarios only), Chrome acts in your own browser with your own sign-ins, so a run fails if Chrome opens PitchIt's site there (`chrome_off_pitchit`).
 
 `after` fields:
 
@@ -121,6 +122,7 @@ Always on: every message must finish normally (`completed`, not stopped by the b
 | `journey[].status` | `active` or `ended` |
 | `journey[].endReason` | `Offer`, `Rejected`, `NoReply` or `Withdrew` |
 | `journey[].notes` | Text the entry's notes must contain (text or a list) |
+| `cv` | The file name of the CV on the profile, or `null` for no CV. Leave it out when the CV must not change. |
 
 Only the fields you write are compared.
 
@@ -136,5 +138,13 @@ Only the fields you write are compared.
 | `jobs` | The jobs search can find, best match first, each as `pitchit_get_job` returns it |
 | `journey` | My Journey at the start, as `pitchit_list_my_journey` returns its entries |
 | `fail` | Tools that return an error, such as `{ "pitchit_apply_with_cv": "error" }` |
+| `profileAfterUpload` | The profile once a CV is uploaded, as PitchIt would read it from the CV. Without it, an upload only sets `latestCv`. |
+| `web` | `{ "pages": [{ "title", "url", "text" }] }`: the fake web for this fixture (below) |
+
+**Uploading a CV.** `pitchit_create_cv_upload` gives an address on `127.0.0.1` that takes one PDF or DOCX of up to 10 MB and expires after 5 minutes, as the real one does. A `curl` upload to it puts the CV on the profile. For this, mock runs may run `ls`, `stat`, `test`, `wc`, `file` and `curl`; staging and production runs may run no commands.
+
+**The fake web.** When a fixture has `web` pages, Claude's WebSearch and WebFetch are off for the run, and `tests/mock-web.mjs` gives it `web_search` and `web_fetch` tools that answer from those pages instead: search returns up to 5 pages holding the query's words, and fetch returns a page by its address, or "page not found". Nothing reaches the real web, every run sees the same pages, and a company brief costs far less. `web_searches` and the LinkedIn address checks count these tools too. Fixtures without `web` use the real web.
+
+All of this is for the test run only. The plugin copy and the scenario's files are removed after the run; the run's settings and fake web file stay with its transcripts, outside the repo. The repo's plugin and your own Claude settings are not changed.
 
 The mock serves the tool names, descriptions and inputs in `tests/mock/contract.json`, because Claude chooses what to do partly from them. When the server's tools change, run `--refresh-contract` and update `tests/mock-pitchit.mjs` in the same pull request.

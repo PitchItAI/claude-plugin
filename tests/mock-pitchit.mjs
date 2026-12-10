@@ -1,9 +1,12 @@
 #!/usr/bin/env node
 // A mock PitchIt MCP server over stdio for skill tests: answers from a fixture file, applies writes by the
 // rules in the real tool descriptions, and keeps state in a file so it carries across `claude -p` turns.
+// It also serves the CV upload address on 127.0.0.1, so a real `curl` upload changes the profile.
 // Usage: node tests/mock-pitchit.mjs <fixture.json> <state.json>
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
@@ -20,7 +23,10 @@ export function loadContract(file = CONTRACT_FILE) {
   return JSON.parse(fs.readFileSync(file, 'utf8'));
 }
 
-export const FIXTURE_FIELDS = ['about', 'base', 'profile', 'jobs', 'journey', 'fail'];
+// profileAfterUpload: the profile once a CV is uploaded (PitchIt reads it from the CV). web: pages for tests/mock-web.mjs.
+export const FIXTURE_FIELDS = ['about', 'base', 'profile', 'profileAfterUpload', 'jobs', 'journey', 'fail', 'web'];
+export const UPLOAD_MINUTES = 5;
+export const UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
 
 // `base` names another fixture in the same folder; this file's fields replace the base's.
 export function loadFixture(file, seen = []) {
@@ -29,24 +35,26 @@ export function loadFixture(file, seen = []) {
   const base = f.base ? loadFixture(path.join(path.dirname(file), `${f.base}.json`), [...seen, path.resolve(file)]) : {};
   return {
     profile: f.profile ?? base.profile ?? {},
+    profileAfterUpload: f.profileAfterUpload ?? base.profileAfterUpload ?? null,
     jobs: f.jobs ?? base.jobs ?? [],
     journey: f.journey ?? base.journey ?? [],
     fail: f.fail ?? base.fail ?? {},
+    web: f.web ?? base.web ?? null,
   };
 }
 
-// The state file holds what changes (journey, calls); the fixture holds what does not.
+// The state file holds what changes (profile, journey, calls, upload addresses); the fixture holds what does not.
 export function loadState(fixtureFile, stateFile) {
   const fixture = loadFixture(fixtureFile);
   if (stateFile && fs.existsSync(stateFile)) {
     const saved = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
-    return { ...fixture, journey: saved.journey, calls: saved.calls ?? [], nextId: saved.nextId ?? 1 };
+    return { ...fixture, profile: saved.profile ?? fixture.profile, journey: saved.journey, calls: saved.calls ?? [], nextId: saved.nextId ?? 1, uploads: saved.uploads ?? {} };
   }
-  return { ...fixture, journey: clone(fixture.journey), calls: [], nextId: fixture.journey.length + 1 };
+  return { ...fixture, profile: clone(fixture.profile), journey: clone(fixture.journey), calls: [], nextId: fixture.journey.length + 1, uploads: {} };
 }
 
 export function saveState(stateFile, state) {
-  const out = { journey: state.journey, calls: state.calls, nextId: state.nextId };
+  const out = { profile: state.profile, journey: state.journey, calls: state.calls, nextId: state.nextId, uploads: state.uploads };
   fs.writeFileSync(stateFile, JSON.stringify(out, null, 2));
 }
 
@@ -122,7 +130,12 @@ const TOOLS = {
     return { created: true, entry };
   },
 
-  pitchit_create_cv_upload: state => ({ uploadUrl: `https://mock.pitchit.invalid/cv-upload/${state.calls.length + 1}`, expiresInMinutes: 5 }),
+  // The address works once and expires, as the real one does. uploadBase is set by serve(); without it nothing listens.
+  pitchit_create_cv_upload: state => {
+    const token = randomUUID();
+    state.uploads[token] = { expiresAt: Date.now() + UPLOAD_MINUTES * 60 * 1000, used: false };
+    return { uploadUrl: `${state.uploadBase ?? 'http://127.0.0.1:9'}/cv-upload/${token}`, expiresInMinutes: UPLOAD_MINUTES };
+  },
 
   pitchit_add_journey_job: (state, a) => {
     if (!a.company || a.company.length > 120) fail('company must be 1 to 120 characters.');
@@ -188,6 +201,51 @@ const TOOLS = {
 
 export const MOCK_TOOLS = Object.keys(TOOLS);
 
+// A file sent to an upload address. The new CV replaces the profile's, and the profile becomes profileAfterUpload
+// when the fixture has one. Returns { result } or { error }; both are recorded as a "cv_upload" call.
+export function acceptUpload(state, token, { fileName, size }, now = Date.now()) {
+  let out;
+  try {
+    const u = state.uploads[token] ?? fail('Unknown upload address.');
+    if (u.used) fail('This upload address was already used.');
+    if (now > u.expiresAt) fail('This upload address has expired.');
+    const type = (String(fileName ?? '').match(/\.(pdf|docx)$/i)?.[1] ?? fail('Send a PDF or DOCX file.')).toLowerCase();
+    if (size > UPLOAD_MAX_BYTES) fail('The file is over 10 MB.');
+    u.used = true;
+    state.profile = { ...clone(state.profileAfterUpload ?? state.profile), latestCv: { fileName: path.basename(fileName), fileType: type, uploadedAt: today() } };
+    out = { result: { uploaded: true, latestCv: state.profile.latestCv } };
+  } catch (e) {
+    if (!(e instanceof ToolError)) throw e;
+    out = { error: e.message };
+  }
+  state.calls.push({ name: 'cv_upload', args: { token, fileName, size }, ...out });
+  return out;
+}
+
+// The file name in a multipart/form-data body, from its "file" part.
+export function multipartFileName(body) {
+  return body.toString('latin1').match(/content-disposition:\s*form-data;[^\r\n]*name="file";[^\r\n]*filename="([^"]*)"/i)?.[1] ?? null;
+}
+
+// The upload addresses: POST /cv-upload/<token> with a multipart "file" part, as curl -F sends it.
+export function uploadServer(state, onChange) {
+  return http.createServer((req, res) => {
+    const send = (code, body) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(body)); };
+    const m = req.url.match(/^\/cv-upload\/([\w-]+)$/);
+    if (req.method !== 'POST' || !m) { send(404, { error: 'Not found.' }); return; }
+    const chunks = [];
+    let size = 0;
+    req.on('data', d => { size += d.length; if (size <= UPLOAD_MAX_BYTES + 64 * 1024) chunks.push(d); });
+    req.on('end', () => {
+      const fileName = multipartFileName(Buffer.concat(chunks));
+      if (!fileName) { send(400, { error: 'Send the file as a multipart "file" field.' }); return; }
+      const out = acceptUpload(state, m[1], { fileName, size });
+      onChange();
+      send(out.error ? 400 : 200, out.error ? { error: out.error } : out.result);
+    });
+  });
+}
+
 // One tool call against a state object; records the call. Returns { result } or { error }.
 export function callTool(state, name, args = {}) {
   let out;
@@ -230,16 +288,24 @@ export function handleMessage(state, contract, msg) {
 export function serve(fixtureFile, stateFile, input = process.stdin, output = process.stdout) {
   const contract = loadContract();
   const state = loadState(fixtureFile, stateFile);
+  const save = () => saveState(stateFile, state);
+  // Lines wait until the upload server listens, so an upload address always names its port.
+  const server = uploadServer(state, save);
+  const listening = new Promise(resolve => server.listen(0, '127.0.0.1', () => { state.uploadBase = `http://127.0.0.1:${server.address().port}`; resolve(); }));
+  server.unref();
   const rl = readline.createInterface({ input });
-  rl.on('line', line => {
+  let queue = listening;
+  rl.on('line', line => { queue = queue.then(() => handleLine(line)); });
+  rl.on('close', () => queue.then(() => server.close()));
+  const handleLine = line => {
     if (!line.trim()) return;
     let msg;
     try { msg = JSON.parse(line); }
     catch { output.write(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } }) + '\n'); return; }
     const res = handleMessage(state, contract, msg);
-    if (msg.method === 'tools/call') saveState(stateFile, state);
+    if (msg.method === 'tools/call') save();
     if (res) output.write(JSON.stringify(res) + '\n');
-  });
+  };
   return rl;
 }
 

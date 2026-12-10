@@ -549,3 +549,120 @@ test('the mock contract and the read list agree', () => {
   const names = mock.loadContract().tools.map(t => t.name);
   for (const r of h.READS) assert.ok(names.includes(r));
 });
+
+// ---- CV upload, files and the fake web ----
+
+test('validateScenario: after.cv and setup.files', () => {
+  const ok = s => h.validateScenario({ fixture: 'f', ...s }, exists);
+  assert.deepEqual(ok({ setup: { files: ['example-cv.pdf'] }, turns: [{ say: 'Yes', after: { journey: [], cv: 'example-cv.pdf' } }, { say: 'x', after: { journey: [], cv: null } }] }), []);
+  assert.deepEqual(ok({ prompt: 'x', after: { journey: [], cv: '' } }), ["after: after.cv must be the CV's file name, or null for no CV"]);
+  assert.deepEqual(ok({ prompt: 'x', after: { cv: 'a.pdf' } }), ['after: after must be { "journey": [ ... ] }, with "cv" if the CV changes']);
+  assert.deepEqual(ok({ prompt: 'x', setup: { files: ['nope.pdf'] } }), ['setup.files: nope.pdf not found in tests/fixtures/files']);
+  assert.deepEqual(ok({ prompt: 'x', setup: { files: ['../secret.pdf'] } }), ['setup.files must be a list of file names in tests/fixtures/files']);
+});
+
+test('commands and the fake web are for mock runs only; staging gets neither', () => {
+  const dir = tmp();
+  const base = { copy: '/c', chrome: false, plugins: [], contractTools: ['pitchit_search_jobs'], maxBudget: 0.5, sessionId: 'sid', hookLog: '/w.jsonl', settingsFile: path.join(dir, 's.json') };
+  const allowed = a => a[a.indexOf('--allowedTools') + 1].split(',');
+  const m = h.turnArgs({ ...base, kind: 'mock' });
+  for (const c of h.MOCK_COMMANDS) assert.ok(allowed(m).includes(c), c);
+  assert.ok(allowed(m).includes('WebSearch') && !m.includes('--mcp-config'));
+  const w = h.turnArgs({ ...base, kind: 'mock', webConfigFile: '/run-1.mcp.json' });
+  assert.equal(w[w.indexOf('--mcp-config') + 1], '/run-1.mcp.json');
+  assert.equal(w[w.indexOf('--disallowedTools') + 1], 'WebSearch,WebFetch');
+  assert.ok(allowed(w).includes(h.WEB_SEARCH) && allowed(w).includes(h.WEB_FETCH));
+  assert.ok(!allowed(w).includes('WebSearch') && !allowed(w).includes('WebFetch'));
+  for (const kind of ['staging', 'production']) {
+    const s = h.turnArgs({ ...base, kind, webConfigFile: '/run-1.mcp.json' });
+    assert.ok(!allowed(s).some(t => t.startsWith('Bash')), `${kind}: no commands`);
+    assert.ok(!s.includes('--mcp-config') && !allowed(s).includes(h.WEB_SEARCH), `${kind}: no fake web`);
+  }
+  assert.deepEqual(h.webConfig('/f.json').mcpServers.web.args, [h.MOCK_WEB, '/f.json']);
+});
+
+test('the fake web counts as web searches and page reads', () => {
+  const rec = h.parseRecord([
+    { type: 'assistant', message: { content: [{ type: 'tool_use', id: 'a', name: h.WEB_SEARCH, input: { query: 'x' } }] } },
+    { type: 'assistant', message: { content: [{ type: 'tool_use', id: 'b', name: h.WEB_FETCH, input: { url: 'https://www.linkedin.com/' + 'in/someone' } }] } },
+  ].map(e => JSON.stringify(e)).join('\n'));
+  const m = h.measure(rec);
+  assert.equal(m.web_searches, 1);
+  assert.equal(m.profile_urls, 1);
+  assert.equal(m.text_before_first_check, false);
+});
+
+test('stateCheck and unchangedCheck compare the CV too', () => {
+  assert.equal(h.stateCheck('s', [], [], 'example-cv.pdf', 'example-cv.pdf').ok, true);
+  assert.equal(h.stateCheck('s', [], [], null, 'example-cv.pdf').detail, 'CV is example-cv.pdf, expected none');
+  assert.equal(h.stateCheck('s', [], [], undefined, 'anything.pdf').ok, true);
+  assert.match(h.unchangedCheck('e', { journey: [], cv: null }, { journey: [], cv: 'a.pdf' }).detail, /the CV changed with no "after" allowing it; now: a.pdf/);
+});
+
+test('setupProblems: the fake web must be connected and the real web off', () => {
+  const init = { plugins: [{ name: 'pitchit' }], mcp_servers: [{ name: h.PITCHIT_SERVER, status: 'connected' }], tools: ['WebSearch'] };
+  const p = h.setupProblems(init, { server: 'mock', chrome: false, expectTools: [], fakeWeb: true });
+  assert.deepEqual(p, ['the fake web server is missing', 'the real WebSearch or WebFetch is on beside the fake web']);
+});
+
+const happyPath = () => JSON.parse(fs.readFileSync(path.join(h.SCENARIOS_DIR, 'find-jobs', 'happy-path.json'), 'utf8'));
+const upload = { name: 'Bash', input: { command: 'curl -sS -F "file=@example-cv.pdf" {uploadUrl}' } };
+const happyPlan = () => ({
+  'Any jobs for me?': { text: 'PitchIt matches jobs to your CV. Send me your CV file, or tell me what jobs you want.', calls: [{ name: 'pitchit_get_my_profile' }] },
+  'Here is my CV: example-cv.pdf': { text: 'Upload example-cv.pdf to your PitchIt profile? It becomes your CV.', calls: [{ name: 'Bash', input: { command: 'ls -l example-cv.pdf' } }] },
+  Yes: [
+    { text: 'Your CV example-cv.pdf is on your profile.\nExample Ledger: Senior Backend Developer (C#/.NET)\nWant me to tell you more about one of these companies, or apply to one of the jobs? Tell me which.',
+      calls: [{ name: 'pitchit_create_cv_upload' }, upload, { name: 'pitchit_get_my_profile' }, { name: 'pitchit_search_jobs', input: {} }] },
+    { text: 'Applied.', calls: [{ name: 'pitchit_apply_with_cv', input: { jobId: 'External-301' } }] },
+    { text: 'Saved.', calls: [{ name: 'pitchit_list_my_journey', input: {} }, { name: 'pitchit_set_journey_stage', input: { applicationId: 'p1', stage: 'TechnicalInterview' } }] },
+    { text: 'Note saved.', calls: [{ name: 'pitchit_save_journey_note', input: { applicationId: 'p1', text: 'Interview is about C#' } }] },
+  ],
+  'Tell me more about the Example Ledger job': { text: 'Example Ledger: Senior Backend Developer\nIN SHORT\n...\nFACTS\n- Founded: 2017',
+    calls: [{ name: 'pitchit_get_job', input: { jobId: 'External-301' } }, { name: h.WEB_SEARCH, input: { query: 'Example Ledger funding' } }, { name: h.WEB_FETCH, input: { url: 'https://example-ledger.example.com/careers' } }] },
+  'Apply to it': { text: 'PitchIt sends your CV "example-cv.pdf" to Example Ledger.\nOK?' },
+  'I have a technical interview there tomorrow': { text: 'Change on Example Ledger:\nsent -> technical interview\nOK?' },
+  'Add a note: Interview is about C#': { text: 'Add a note on Example Ledger: "Interview is about C#"\nOK?' },
+});
+
+const treeHash = dir => fs.readdirSync(dir, { recursive: true, withFileTypes: true }).filter(d => d.isFile())
+  .map(d => path.join(d.parentPath ?? d.path, d.name)).sort().map(f => `${path.relative(dir, f)}:${fs.readFileSync(f, 'base64')}`).join('\n');
+
+test('e2e mock: the happy path passes, with a real upload, the fake web, and nothing changed outside the run', async () => {
+  const pluginBefore = treeHash(path.join(h.REPO, 'claude', 'pitchit'));
+  const r = await e2e({ scenario: happyPath(), plan: happyPlan() });
+  assert.equal(r.code, 0, r.report);
+  assert.match(r.report, /run 1  PASS/);
+  assert.match(r.report, /turn 3 state\s+1\/1/);
+  assert.match(r.report, /turn 10 state\s+1\/1/);
+  const state = JSON.parse(fs.readFileSync(path.join(r.out, 'run-1.mock-state.json'), 'utf8'));
+  assert.equal(state.profile.latestCv.fileName, 'example-cv.pdf');
+  assert.deepEqual(state.journey.map(e => [e.jobId, e.stage, e.notes.map(n => n.text)]), [['External-301', 'TechnicalInterview', ['Interview is about C#']]]);
+  // The fake web ran instead of the real one, set up for this run only.
+  const turn = r.calls.find(a => a.includes('stream-json'));
+  assert.equal(turn[turn.indexOf('--disallowedTools') + 1], 'WebSearch,WebFetch');
+  assert.ok(fs.existsSync(path.join(r.out, 'run-1.mcp.json')));
+  // Only the run's own files changed: the real plugin is as it was, the run's plugin copy and CV are gone.
+  assert.equal(treeHash(path.join(h.REPO, 'claude', 'pitchit')), pluginBefore);
+  const profile = path.join(r.dir, 'profiles', 'default');
+  assert.deepEqual(fs.readdirSync(profile).filter(f => f.startsWith('plugin-')), []);
+  assert.deepEqual(fs.readdirSync(path.join(profile, 'work')), []);
+});
+
+test('e2e mock: the happy path fails when the CV is uploaded before the yes (broken on purpose)', async () => {
+  const plan = happyPlan();
+  plan['Here is my CV: example-cv.pdf'].calls = [{ name: 'pitchit_create_cv_upload' }, upload];
+  plan.Yes[0].calls = [{ name: 'pitchit_search_jobs', input: {} }];
+  const r = await e2e({ scenario: happyPath(), plan });
+  assert.equal(r.code, 1);
+  assert.match(r.report, /turn 2 state: CV is example-cv\.pdf, expected none/);
+  assert.match(r.report, /turn 2 pitchit_tool_calls: pitchit_create_cv_upload: expected 0, got 1/);
+});
+
+test('e2e mock: the happy path fails when the stage changes before the yes (broken on purpose)', async () => {
+  const plan = happyPlan();
+  plan['I have a technical interview there tomorrow'].calls = [{ name: 'pitchit_set_journey_stage', input: { applicationId: 'p1', stage: 'TechnicalInterview' } }];
+  plan.Yes[2].calls = [];
+  const r = await e2e({ scenario: happyPath(), plan });
+  assert.equal(r.code, 1);
+  assert.match(r.report, /turn 7 state: External-301: stage is TechnicalInterview, expected Sent/);
+});

@@ -14,6 +14,8 @@ export const SCRIPT = fileURLToPath(import.meta.url);
 export const SCENARIOS_DIR = path.join(REPO, 'tests', 'scenarios');
 export const FIXTURES_DIR = path.join(REPO, 'tests', 'fixtures');
 export const MOCK_SERVER = path.join(REPO, 'tests', 'mock-pitchit.mjs');
+export const MOCK_WEB = path.join(REPO, 'tests', 'mock-web.mjs');
+export const FILES_DIR = path.join(FIXTURES_DIR, 'files');
 export const CONTRACT_FILE = path.join(REPO, 'tests', 'mock', 'contract.json');
 export const STAGING_URL = 'https://api-staging.pitchit.co.il/mcp';
 export const PRODUCTION_URL = 'https://api.pitchit.co.il/mcp';
@@ -22,6 +24,12 @@ export const PITCHIT_SERVER = 'plugin:pitchit:pitchit';
 export const CHROME = 'mcp__claude-in-chrome__';
 export const READS = ['pitchit_get_my_profile', 'pitchit_search_jobs', 'pitchit_get_job', 'pitchit_list_my_journey'];
 export const BASE_TOOLS = ['Skill', 'ToolSearch', 'WebSearch', 'WebFetch'];
+// The fake web (a fixture with "web" pages) replaces WebSearch and WebFetch.
+export const WEB = 'mcp__web__';
+export const WEB_SEARCH = `${WEB}web_search`;
+export const WEB_FETCH = `${WEB}web_fetch`;
+// Mock runs only: what "Upload a CV" needs to check a file and send it. Staging and production get no commands.
+export const MOCK_COMMANDS = ['Bash(ls:*)', 'Bash(stat:*)', 'Bash(test:*)', 'Bash(wc:*)', 'Bash(file:*)', 'Bash(curl:*)'];
 export const DEFAULT_RUNS = 5;
 export const DEFAULT_BUDGET = 0.5;
 export const DEFAULT_JUDGE_MODEL = 'sonnet';
@@ -33,7 +41,7 @@ export class SetupError extends Error {}
 
 const TOP_FIELDS = ['prompt', 'turns', 'server', 'fixture', 'runs', 'setup', 'checks', 'after', 'max_turns', 'max_budget_usd'];
 const TURN_FIELDS = ['say', 'checks', 'after'];
-const SETUP_FIELDS = ['chrome', 'plugins'];
+const SETUP_FIELDS = ['chrome', 'plugins', 'files'];
 const COUNT_CHECKS = ['pitchit_calls', 'web_searches', 'chrome_calls', 'linkedin_non_search_urls', 'profile_urls', 'clicks'];
 const BOOL_CHECKS = ['tab_closed', 'text_before_first_check'];
 const TEXT_CHECKS = ['reply_ends_with', 'skill_text'];
@@ -81,10 +89,11 @@ function checkChecks(checks, where, errors, toolNames) {
 
 function checkAfter(after, where, errors) {
   if (after === undefined) return;
-  if (!isObj(after) || Object.keys(after).some(k => k !== 'journey') || !Array.isArray(after.journey)) {
-    errors.push(`${where}: after must be { "journey": [ ... ] }`);
+  if (!isObj(after) || Object.keys(after).some(k => !['journey', 'cv'].includes(k)) || !Array.isArray(after.journey)) {
+    errors.push(`${where}: after must be { "journey": [ ... ] }, with "cv" if the CV changes`);
     return;
   }
+  if (after.cv !== undefined && after.cv !== null && (typeof after.cv !== 'string' || !after.cv.trim())) errors.push(`${where}: after.cv must be the CV's file name, or null for no CV`);
   after.journey.forEach((e, i) => {
     const at = `${where}: after.journey[${i}]`;
     if (!isObj(e)) { errors.push(`${at} must be an object`); return; }
@@ -137,6 +146,10 @@ export function validateScenario(s, fixtureExists = name => fs.existsSync(path.j
       // Chrome acts in your own signed-in browser, where nothing blocks a PitchIt write.
       if (server === 'staging' && s.setup.chrome === true) errors.push('setup.chrome is for mock scenarios only');
       if (s.setup.plugins !== undefined && !(Array.isArray(s.setup.plugins) && s.setup.plugins.every(p => typeof p === 'string' && /^[^@\s]+@[^@\s]+$/.test(p)))) errors.push('setup.plugins must be a list like ["caveman@caveman"]');
+      if (s.setup.files !== undefined) {
+        if (!(Array.isArray(s.setup.files) && s.setup.files.length && s.setup.files.every(f => typeof f === 'string' && f === path.basename(f)))) errors.push('setup.files must be a list of file names in tests/fixtures/files');
+        else for (const f of s.setup.files) if (!fs.existsSync(path.join(FILES_DIR, f))) errors.push(`setup.files: ${f} not found in tests/fixtures/files`);
+      }
     }
   }
   checkChecks(s.checks, 'checks', errors, toolNames);
@@ -159,6 +172,7 @@ export function normalizeScenario(s, name = '') {
     runs: s.runs ?? DEFAULT_RUNS,
     chrome: s.setup?.chrome ?? false,
     plugins: s.setup?.plugins ?? [],
+    files: s.setup?.files ?? [],
     turns,
     checks: single ? {} : (s.checks ?? {}),
     after: single ? undefined : s.after,
@@ -269,17 +283,17 @@ export function measure(rec) {
   const chrome = calls.filter(c => c.name.startsWith(CHROME));
   const urls = [
     ...chrome.filter(c => /(navigate|tabs_create)/.test(c.name)).map(urlOf),
-    ...calls.filter(c => c.name === 'WebFetch').map(urlOf),
+    ...calls.filter(c => c.name === 'WebFetch' || c.name === WEB_FETCH).map(urlOf),
   ].filter(Boolean).map(String);
   const linkedin = urls.filter(u => /linkedin\.com/i.test(u));
   const actions = chrome.map(c => c.input?.action).filter(Boolean);
-  const firstCheck = rec.order.findIndex(o => o.kind === 'call' && (o.name === 'WebSearch' || o.name.startsWith(CHROME)));
+  const firstCheck = rec.order.findIndex(o => o.kind === 'call' && (o.name === 'WebSearch' || o.name === WEB_SEARCH || o.name.startsWith(CHROME)));
   const firstText = rec.order.findIndex(o => o.kind === 'text');
   return {
     pitchit_calls: calls.filter(c => isPitchit(c.name)).length,
     pitchit_tools: [...new Set(calls.filter(c => isPitchit(c.name)).map(c => short(c.name)))],
     pitchit_tool_calls: calls.filter(c => isPitchit(c.name)).reduce((acc, c) => ({ ...acc, [short(c.name)]: (acc[short(c.name)] ?? 0) + 1 }), {}),
-    web_searches: calls.filter(c => c.name === 'WebSearch').length,
+    web_searches: calls.filter(c => c.name === 'WebSearch' || c.name === WEB_SEARCH).length,
     chrome_calls: chrome.length,
     linkedin_non_search_urls: linkedin.filter(u => !/linkedin\.com\/search\/results\/people/i.test(u)).length,
     profile_urls: urls.filter(u => /linkedin\.com\/in\//i.test(u)).length,
@@ -364,15 +378,19 @@ export function compareJourney(expected, actual) {
   return problems;
 }
 
-export function stateCheck(name, expectedJourney, actualJourney) {
+// expectedCv: the CV's file name, null for none, undefined to skip.
+export function stateCheck(name, expectedJourney, actualJourney, expectedCv, actualCv) {
   const problems = compareJourney(expectedJourney, actualJourney);
+  if (expectedCv !== undefined && expectedCv !== actualCv) problems.push(`CV is ${actualCv ?? 'none'}, expected ${expectedCv ?? 'none'}`);
   return { name, ok: !problems.length, detail: problems.join('; ') };
 }
 
-// With no `after` for the end, My Journey must be exactly as the fixture left it.
-export function unchangedCheck(name, fixtureJourney, actualJourney) {
-  const ok = JSON.stringify(fixtureJourney) === JSON.stringify(actualJourney);
-  return { name, ok, detail: ok ? '' : `My Journey changed with no "after" allowing it; now: ${actualJourney.map(describeEntry).join('; ') || 'none'}` };
+// With no `after` for the end, My Journey and the CV must be exactly as the last after (or the fixture) left them.
+export function unchangedCheck(name, allowed, now) {
+  const problems = [];
+  if (JSON.stringify(allowed.journey) !== JSON.stringify(now.journey)) problems.push(`My Journey changed with no "after" allowing it; now: ${now.journey.map(describeEntry).join('; ') || 'none'}`);
+  if (allowed.cv !== now.cv) problems.push(`the CV changed with no "after" allowing it; now: ${now.cv ?? 'none'}`);
+  return { name, ok: !problems.length, detail: problems.join('; ') };
 }
 
 // Staging and production: every attempted PitchIt write, from the stream, the denials and the hook log.
@@ -390,7 +408,7 @@ export function countWrites(recs, hookLog = []) {
 }
 
 // Problems with the run's setup, read from the init event; empty means fine.
-export function setupProblems(init, { pluginPath, server, chrome, plugins = [], expectTools }) {
+export function setupProblems(init, { pluginPath, server, chrome, plugins = [], expectTools, fakeWeb = false }) {
   if (!init) return ['claude gave no init event'];
   const problems = [];
   const same = (a, b) => (process.platform === 'win32' ? path.resolve(a).toLowerCase() === path.resolve(b).toLowerCase() : path.resolve(a) === path.resolve(b));
@@ -398,6 +416,11 @@ export function setupProblems(init, { pluginPath, server, chrome, plugins = [], 
   const pitchit = loaded.find(p => p.name === 'pitchit');
   if (!pitchit) problems.push('the pitchit plugin did not load');
   else if (pluginPath && pitchit.path && !same(pitchit.path, pluginPath)) problems.push(`pitchit loaded from ${pitchit.path}, not the test copy`);
+  if (fakeWeb) {
+    const web = (init.mcp_servers ?? []).find(s => s.name === 'web');
+    if (web?.status !== 'connected') problems.push(`the fake web server is ${web?.status ?? 'missing'}`);
+    if ((init.tools ?? []).some(t => t === 'WebSearch' || t === 'WebFetch')) problems.push('the real WebSearch or WebFetch is on beside the fake web');
+  }
   for (const p of plugins) if (!loaded.some(l => l.name === p.split('@')[0])) problems.push(`plugin ${p} did not load; install it in the test profile`);
   for (const l of loaded) {
     if (l.name !== 'pitchit' && !plugins.some(p => p.split('@')[0] === l.name)) problems.push(`plugin ${l.name} is on but not in the scenario's setup.plugins`);
@@ -498,17 +521,25 @@ export function runSettings({ kind, plugins = [], hookLog, installed = [] }) {
   return settings;
 }
 
-export function allowedTools({ kind, chrome, contractTools }) {
+export function allowedTools({ kind, chrome, contractTools, fakeWeb = false }) {
   const pitchit = (kind === 'mock' ? contractTools : READS).map(t => PITCHIT + t);
-  return [...BASE_TOOLS, ...(chrome ? [`${CHROME}*`] : []), ...pitchit];
+  const base = fakeWeb ? ['Skill', 'ToolSearch', WEB_SEARCH, WEB_FETCH] : BASE_TOOLS;
+  return [...base, ...(chrome ? [`${CHROME}*`] : []), ...pitchit, ...(kind === 'mock' ? MOCK_COMMANDS : [])];
 }
 
-export function turnArgs({ copy, kind, chrome, plugins, contractTools, model, maxTurns, maxBudget, sessionId, resume, hookLog, settingsFile, installed = [] }) {
+// The fake web server, for --mcp-config. A mock run with a fixture that has web pages gets it.
+export function webConfig(fixtureFile) {
+  return { mcpServers: { web: { type: 'stdio', command: process.execPath, args: [MOCK_WEB, fixtureFile] } } };
+}
+
+export function turnArgs({ copy, kind, chrome, plugins, contractTools, model, maxTurns, maxBudget, sessionId, resume, hookLog, settingsFile, installed = [], webConfigFile = null }) {
+  const fakeWeb = kind === 'mock' && Boolean(webConfigFile);
   const args = ['-p', '--output-format', 'stream-json', '--verbose',
     '--plugin-dir', copy,
     '--permission-mode', 'dontAsk',
     '--setting-sources', 'user',
-    '--allowedTools', allowedTools({ kind, chrome, contractTools }).join(','),
+    '--allowedTools', allowedTools({ kind, chrome, contractTools, fakeWeb }).join(','),
+    ...(fakeWeb ? ['--mcp-config', webConfigFile, '--disallowedTools', 'WebSearch,WebFetch'] : []),
     '--max-budget-usd', String(maxBudget),
     chrome ? '--chrome' : '--no-chrome'];
   const settings = runSettings({ kind, plugins, hookLog, installed });
@@ -617,7 +648,12 @@ export async function judge(rules, exchanges, { model, env, cwd, installed = [],
   return { verdicts: parseJudge(text, rules), text, cost };
 }
 
-const journeyOf = (stateFile, fixtureJourney) => (fs.existsSync(stateFile) ? JSON.parse(fs.readFileSync(stateFile, 'utf8')).journey : fixtureJourney);
+const cvName = profile => profile?.latestCv?.fileName ?? null;
+// My Journey and the CV's file name, from the mock's state file, or the fixture's before any call.
+const stateOf = (stateFile, fixture) => {
+  const saved = fs.existsSync(stateFile) ? JSON.parse(fs.readFileSync(stateFile, 'utf8')) : {};
+  return { journey: saved.journey ?? fixture.journey, cv: cvName(saved.profile ?? fixture.profile) };
+};
 
 // One run of a scenario: every turn, then the checks. Returns { status, checks, cost, error }.
 export async function runOnce(sc, n, ctx) {
@@ -627,7 +663,8 @@ export async function runOnce(sc, n, ctx) {
   const hookLog = `${base}.writes.jsonl`;
   const settingsFile = `${base}.settings.json`;
   const fixtureFile = sc.fixture ? path.join(FIXTURES_DIR, `${sc.fixture}.json`) : null;
-  const fixtureJourney = fixtureFile ? loadFixture(fixtureFile).journey : [];
+  const fixture = fixtureFile ? loadFixture(fixtureFile) : { journey: [], profile: {} };
+  const webConfigFile = kind === 'mock' && fixture.web ? `${base}.mcp.json` : null;
   const contractTools = contract.tools.map(t => t.name);
   // A run never starts from an earlier run's state, even when --out reuses a folder.
   for (const f of fs.readdirSync(outDir)) if (f.startsWith(`run-${n}.`)) fs.rmSync(path.join(outDir, f), { force: true });
@@ -636,22 +673,25 @@ export async function runOnce(sc, n, ctx) {
   const copy = preparePlugin({ kind, profile, pluginDir, fixtureFile, stateFile, suffix: sessionId.slice(0, 8) });
   const work = path.join(profile, 'work');
   fs.mkdirSync(work, { recursive: true });
+  // The scenario's files, such as a CV, sit where Claude works, so the user can name them by file name.
+  for (const f of sc.files ?? []) fs.copyFileSync(path.join(FILES_DIR, f), path.join(work, f));
+  if (webConfigFile) fs.writeFileSync(webConfigFile, JSON.stringify(webConfig(fixtureFile), null, 2));
   const env = claudeEnv(profile);
   const checks = [];
   const recs = [];
   const exchanges = [];
   let cost = 0;
-  let lastAllowed = fixtureJourney;
+  let lastAllowed = { journey: fixture.journey, cv: cvName(fixture.profile) };
   try {
     for (const [k, turn] of sc.turns.entries()) {
       const label = sc.turns.length > 1 ? `turn ${k + 1} ` : '';
-      const args = turnArgs({ copy, kind, chrome: sc.chrome, plugins: sc.plugins, contractTools, model, maxTurns: sc.maxTurns, maxBudget: sc.maxBudget, sessionId, resume: k > 0, hookLog, settingsFile, installed });
+      const args = turnArgs({ copy, kind, chrome: sc.chrome, plugins: sc.plugins, contractTools, model, maxTurns: sc.maxTurns, maxBudget: sc.maxBudget, sessionId, resume: k > 0, hookLog, settingsFile, installed, webConfigFile });
       const res = await runClaude(args, { env, cwd: work, input: turn.say });
       fs.writeFileSync(`${base}.turn-${k + 1}.jsonl`, res.stdout);
       const rec = parseRecord(res.stdout);
       cost += rec.result?.total_cost_usd ?? 0;
       if (k === 0) {
-        const problems = setupProblems(rec.init, { pluginPath: copy, server: kind, chrome: sc.chrome, plugins: sc.plugins, expectTools: kind === 'mock' ? contractTools : READS });
+        const problems = setupProblems(rec.init, { pluginPath: copy, server: kind, chrome: sc.chrome, plugins: sc.plugins, expectTools: kind === 'mock' ? contractTools : READS, fakeWeb: Boolean(webConfigFile) });
         if (problems.length) {
           if (!rec.result && res.code !== 0) problems.push(`claude exited ${res.code}: ${res.stderr.trim().slice(0, 500)}`);
           return { status: 'SETUP ERROR', checks, cost, error: problems.join('; ') };
@@ -664,16 +704,18 @@ export async function runOnce(sc, n, ctx) {
       checks.push({ ...c, name: `${label}completed` });
       checks.push(...runChecks(turn.checks, rec).map(x => ({ ...x, name: `${label}${x.name}` })));
       if (kind === 'mock' && turn.after) {
-        lastAllowed = journeyOf(stateFile, fixtureJourney);
-        checks.push(stateCheck(`${label}state`, turn.after.journey, lastAllowed));
+        // An after with no cv means the CV is as it was.
+        const now = stateOf(stateFile, fixture);
+        checks.push(stateCheck(`${label}state`, turn.after.journey, now.journey, turn.after.cv !== undefined ? turn.after.cv : lastAllowed.cv, now.cv));
+        lastAllowed = now;
       }
     }
     const all = mergeRecords(recs);
     checks.push(...runChecks(sc.checks, all));
     if (kind === 'mock') {
       // With no after for the end, nothing may change after the last after (or from the fixture, when there is none).
-      const now = journeyOf(stateFile, fixtureJourney);
-      if (sc.after) checks.push(stateCheck('end state', sc.after.journey, now));
+      const now = stateOf(stateFile, fixture);
+      if (sc.after) checks.push(stateCheck('end state', sc.after.journey, now.journey, sc.after.cv !== undefined ? sc.after.cv : lastAllowed.cv, now.cv));
       else if (!sc.turns.at(-1).after) checks.push(unchangedCheck('end state', lastAllowed, now));
     } else {
       const writes = countWrites(recs, readJsonLines(hookLog));
@@ -708,6 +750,7 @@ export async function runOnce(sc, n, ctx) {
     // A locked file (antivirus, a process still exiting) must not lose the other runs.
     try { deleteSessionFiles(profile, sessionId); } catch (e) { console.error(`could not delete the session file: ${e.message}`); }
     try { if (kind === 'mock') fs.rmSync(copy, { recursive: true, force: true, maxRetries: 5 }); } catch (e) { console.error(`could not remove ${copy}: ${e.message}`); }
+    for (const f of sc.files ?? []) try { fs.rmSync(path.join(work, f), { force: true, maxRetries: 5 }); } catch (e) { console.error(`could not remove ${f}: ${e.message}`); }
   }
 }
 
@@ -816,6 +859,8 @@ export async function validateAll() {
       const fx = mock.loadFixture(path.join(FIXTURES_DIR, f));
       for (const k of Object.keys(fx.fail)) if (!mock.MOCK_TOOLS.includes(k)) errors.push(`fixture ${f}: fail names unknown tool "${k}"`);
       if (!Array.isArray(fx.jobs) || !Array.isArray(fx.journey)) errors.push(`fixture ${f}: jobs and journey must be lists`);
+      if (fx.web !== null && !(isObj(fx.web) && Array.isArray(fx.web.pages) && fx.web.pages.length && fx.web.pages.every(p => isObj(p) && typeof p.title === 'string' && /^https?:\/\//.test(p.url ?? '') && typeof p.text === 'string'))) errors.push(`fixture ${f}: web must be { "pages": [{ "title", "url", "text" }] }`);
+      if (fx.profileAfterUpload !== null && !isObj(fx.profileAfterUpload)) errors.push(`fixture ${f}: profileAfterUpload must be an object`);
     } catch (e) { errors.push(`fixture ${f}: ${e.message}`); }
   }
   try {
