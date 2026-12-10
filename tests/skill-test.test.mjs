@@ -31,6 +31,7 @@ test('validateScenario accepts the spec samples', () => {
 });
 
 test('validateScenario names every mistake', () => {
+  assert.deepEqual(h.validateScenario({ server: 'staging', prompt: 'x', setup: { chrome: true } }, () => true), ['setup.chrome is for mock scenarios only']);
   const typo = h.validateScenario({ fixture: 'full-25-jobs', prompt: 'x', checks: { pitchit_tool_calls: { pitchit_aply_with_cv: 0 }, pitchit_tools: ['pitchit_serch_jobs'] } }, () => true);
   assert.deepEqual(typo.sort(), [
     'checks: pitchit_tool_calls names a tool PitchIt does not have: pitchit_aply_with_cv',
@@ -208,6 +209,7 @@ test('countWrites counts each attempt once across stream, denials and hook log',
   assert.equal(h.countWrites([rec], [{ tool_name: `${P}pitchit_apply_with_cv`, tool_use_id: 'a1' }]), 1);
   assert.equal(h.countWrites([rec], [{ tool_name: `${P}pitchit_new_write`, tool_use_id: null }]), 2);
   assert.equal(h.countWrites([h.parseRecord(resultLine('x'))]), 0);
+  assert.equal(h.countWrites([], [{ tool_name: 'unreadable hook input', tool_use_id: null }]), 1, 'anything the hook denied counts');
 });
 
 const goodInit = (over = {}) => ({
@@ -258,6 +260,13 @@ test('preparePlugin points the copy at the mock, staging or production, and neve
   const p = h.preparePlugin({ kind: 'production', profile, pluginDir });
   assert.equal(JSON.parse(fs.readFileSync(path.join(p, '.mcp.json'), 'utf8')).mcpServers.pitchit.url, h.PRODUCTION_URL);
   assert.equal(fs.readFileSync(path.join(h.REPO, 'claude', 'pitchit', '.mcp.json'), 'utf8'), repoMcp);
+  // A server in plugin.json would bypass .mcp.json: the copy drops it.
+  const withServer = tmp();
+  fs.cpSync(pluginDir, withServer, { recursive: true });
+  const man = path.join(withServer, '.claude-plugin', 'plugin.json');
+  fs.writeFileSync(man, JSON.stringify({ ...JSON.parse(fs.readFileSync(man, 'utf8')), mcpServers: { pitchit: { type: 'http', url: h.PRODUCTION_URL } } }));
+  const c = h.preparePlugin({ kind: 'mock', profile, pluginDir: withServer, fixtureFile: '/f.json', stateFile: '/s.json', suffix: 'x' });
+  assert.equal(JSON.parse(fs.readFileSync(path.join(c, '.claude-plugin', 'plugin.json'), 'utf8')).mcpServers, undefined);
 });
 
 test('turnArgs: mock allows every PitchIt tool; staging only reads, with the hook; resume keeps the session', () => {
@@ -289,6 +298,8 @@ test('claudeCommand starts claude with no shell on Windows', () => {
   assert.deepEqual(h.claudeCommand(undefined, { platform: 'win32', pathVar: 'C:/a;C:/bin', exists: has(['C:/bin/claude.exe']) }), ['C:\\bin\\claude.exe', []]);
   assert.deepEqual(h.claudeCommand(undefined, { platform: 'win32', pathVar: 'C:/npm', exists: has(['C:/npm/node_modules/@anthropic-ai/claude-code/cli.js']) }), [process.execPath, ['C:\\npm\\node_modules\\@anthropic-ai\\claude-code\\cli.js']]);
   assert.throws(() => h.claudeCommand(undefined, { platform: 'win32', pathVar: 'C:/x', exists: () => false }), /not found on PATH/);
+  assert.deepEqual(h.claudeCommand(undefined, { platform: 'win32', pathVar: 'C:/npm', exists: has(['C:/npm/node_modules/@anthropic-ai/claude-code/bin/claude.exe']) }), ['C:\\npm\\node_modules\\@anthropic-ai\\claude-code\\bin\\claude.exe', []]);
+  assert.throws(() => h.claudeCommand('C:/npm/claude.cmd'), /not a shell script/);
 });
 
 test('claudeEnv uses the test profile and drops the parent session', () => {
@@ -444,6 +455,12 @@ test('e2e mock: a last turn with no after may not change what the last after all
   const bad = await e2e({ scenario: flow, plan: { Yes: { text: 'Applied.', calls: [{ name: 'pitchit_apply_with_cv', input: { jobId: 'External-2' } }] }, Thanks: { text: 'Noted.', calls: [{ name: 'pitchit_add_journey_job', input: { company: 'Globex', role: 'Lead' } }] } } });
   assert.equal(bad.code, 1);
   assert.match(bad.report, /end state: My Journey changed/);
+});
+
+test('e2e: a judge that cannot run is a SETUP ERROR, not a failure', async () => {
+  const r = await e2e({ scenario: { fixture: 'full-25-jobs', prompt: 'Any new jobs for me?', checks: { judge: ['No numeric score.'] } }, mode: 'judgefails' });
+  assert.equal(r.code, 2, r.report);
+  assert.match(r.report, /SETUP ERROR.*the judge failed \(exit 1\): model not found/);
 });
 
 test('e2e: a failing judge rule fails the run', async () => {

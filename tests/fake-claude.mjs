@@ -3,7 +3,7 @@
 // FAKE_PLAN is JSON { "<what the user says>": { "text": "...", "calls": [{ "name": "pitchit_...", "input": {} }] } }.
 // PitchIt calls go to the mock server's code through the plugin copy's .mcp.json, as a real run would;
 // on staging, write calls go through the hook command in --settings, as Claude Code would run it.
-// FAKE_MODE: crash, needsauth, budget. FAKE_JUDGE: the judge's answer. FAKE_LOG: a file each call's args are appended to.
+// FAKE_MODE: crash, needsauth, budget, judgefails. FAKE_JUDGE: the judge's answer. FAKE_LOG: a file each call's args are appended to.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -22,6 +22,7 @@ if (mode === 'crash') {
 }
 
 if (opt('--output-format') === 'json') {
+  if (mode === 'judgefails') { out({ type: 'result', subtype: 'success', is_error: true, result: 'model not found: sonet', total_cost_usd: 0 }); process.exit(1); }
   const rules = (input.split('Rules:\n')[1] ?? '').split('\n\n')[0].split('\n').filter(l => /^\d+\. /.test(l));
   const result = process.env.FAKE_JUDGE ?? rules.map((_, i) => `${i + 1}. PASS - fine`).join('\n');
   out({ type: 'result', subtype: 'success', is_error: false, result, total_cost_usd: 0.01 });

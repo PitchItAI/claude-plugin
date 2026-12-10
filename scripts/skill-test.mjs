@@ -134,6 +134,8 @@ export function validateScenario(s, fixtureExists = name => fs.existsSync(path.j
     else {
       for (const k of Object.keys(s.setup)) if (!SETUP_FIELDS.includes(k)) errors.push(`setup: unknown field "${k}"`);
       if (s.setup.chrome !== undefined && typeof s.setup.chrome !== 'boolean') errors.push('setup.chrome must be true or false');
+      // Chrome acts in your own signed-in browser, where nothing blocks a PitchIt write.
+      if (server === 'staging' && s.setup.chrome === true) errors.push('setup.chrome is for mock scenarios only');
       if (s.setup.plugins !== undefined && !(Array.isArray(s.setup.plugins) && s.setup.plugins.every(p => typeof p === 'string' && /^[^@\s]+@[^@\s]+$/.test(p)))) errors.push('setup.plugins must be a list like ["caveman@caveman"]');
     }
   }
@@ -382,7 +384,8 @@ export function countWrites(recs, hookLog = []) {
     for (const c of r.calls) add(c.id, c.name);
     for (const d of r.result?.permission_denials ?? []) add(d.tool_use_id, d.tool_name);
   }
-  for (const h of hookLog) add(h.tool_use_id, h.tool_name);
+  // The hook logs only what it denied, so every line counts, even one it could not name.
+  for (const h of hookLog) { if (h.tool_use_id) ids.add(h.tool_use_id); else unnamed++; }
   return ids.size + unnamed;
 }
 
@@ -464,6 +467,12 @@ export function preparePlugin({ kind, profile, pluginDir, fixtureFile, stateFile
     ? { type: 'stdio', command: process.execPath, args: [MOCK_SERVER, fixtureFile, stateFile] }
     : { type: 'http', url: kind === 'production' ? PRODUCTION_URL : STAGING_URL };
   fs.writeFileSync(path.join(copy, '.mcp.json'), JSON.stringify({ mcpServers: { pitchit } }, null, 2));
+  // A server named in plugin.json would bypass .mcp.json, so the copy keeps only the one above.
+  const manifest = path.join(copy, '.claude-plugin', 'plugin.json');
+  if (fs.existsSync(manifest)) {
+    const m = JSON.parse(fs.readFileSync(manifest, 'utf8'));
+    if (m.mcpServers !== undefined) { delete m.mcpServers; fs.writeFileSync(manifest, JSON.stringify(m, null, 2)); }
+  }
   return copy;
 }
 
@@ -518,12 +527,14 @@ export function claudeEnv(profile) {
 // How to start claude with no shell, so every argument arrives as given. Returns [command, leading args]:
 // CLAUDE_BIN (a .js or .mjs file runs under node), else on Windows claude.exe on PATH or the npm shim's cli.js.
 export function claudeCommand(bin = process.env.CLAUDE_BIN, { platform = process.platform, pathVar = process.env.PATH ?? '', exists = fs.existsSync } = {}) {
+  if (bin && /\.(cmd|bat|ps1)$/i.test(bin)) throw new SetupError(`CLAUDE_BIN must be claude.exe or a .js file, not a shell script: ${bin}`);
   if (bin) return /\.m?js$/.test(bin) ? [process.execPath, [bin]] : [bin, []];
   if (platform !== 'win32') return ['claude', []];
   for (const dir of pathVar.split(';').filter(Boolean)) {
-    const exe = path.win32.join(dir, 'claude.exe');
-    if (exists(exe)) return [exe, []];
-    const cli = path.win32.join(dir, 'node_modules', '@anthropic-ai', 'claude-code', 'cli.js');
+    const pkg = path.win32.join(dir, 'node_modules', '@anthropic-ai', 'claude-code');
+    // The native installer's claude.exe; then an npm install: its bin/claude.exe now, cli.js in older versions.
+    for (const exe of [path.win32.join(dir, 'claude.exe'), path.win32.join(pkg, 'bin', 'claude.exe')]) if (exists(exe)) return [exe, []];
+    const cli = path.win32.join(pkg, 'cli.js');
     if (exists(cli)) return [process.execPath, [cli]];
   }
   throw new SetupError('claude was not found on PATH: install Claude Code, or set CLAUDE_BIN to its path');
@@ -584,9 +595,11 @@ export async function judge(rules, exchanges, { model, env, cwd }) {
   const res = await runClaude(judgeArgs(model), { env, cwd, input: judgePrompt(rules, exchanges) });
   let text = res.stdout;
   let cost = 0;
-  try { const j = JSON.parse(res.stdout); text = j.result ?? ''; cost = j.total_cost_usd ?? 0; } catch { /* the raw output is judged as is */ }
-  if (res.code !== 0 && !text.trim()) text = '';
-  return { verdicts: parseJudge(text, rules), text: text || `judge failed (exit ${res.code}): ${res.stderr.trim()}`, cost };
+  let isError = false;
+  try { const j = JSON.parse(res.stdout); text = j.result ?? ''; cost = j.total_cost_usd ?? 0; isError = j.is_error === true; } catch { /* the raw output is judged as is */ }
+  // A judge that could not run says nothing about the skill: the run is a setup error, not a failure.
+  if (res.code !== 0 || isError) return { error: `the judge failed (exit ${res.code}): ${(text || res.stderr).trim().slice(0, 300)}`, verdicts: [], text: text || res.stderr, cost };
+  return { verdicts: parseJudge(text, rules), text, cost };
 }
 
 const journeyOf = (stateFile, fixtureJourney) => (fs.existsSync(stateFile) ? JSON.parse(fs.readFileSync(stateFile, 'utf8')).journey : fixtureJourney);
@@ -661,14 +674,19 @@ export async function runOnce(sc, n, ctx) {
       const out = await judge(j.rules, exchanges.slice(0, j.upTo), { model: judgeModel, env, cwd: work });
       cost += out.cost;
       judgeText.push(`[${j.label}]\n${out.text}`);
+      if (out.error) {
+        fs.writeFileSync(`${base}.judge.txt`, judgeText.join('\n\n') + '\n');
+        return { status: 'SETUP ERROR', checks, cost, error: out.error };
+      }
       const failed = out.verdicts.filter(v => !v.ok);
       checks.push({ name: j.label, ok: !failed.length, detail: failed.map(v => `"${v.rule}": ${v.reason}`).join('; ') });
     }
     if (judgeText.length) fs.writeFileSync(`${base}.judge.txt`, judgeText.join('\n\n') + '\n');
     return { status: checks.every(c => c.ok) ? 'PASS' : 'FAIL', checks, cost };
   } finally {
-    deleteSessionFiles(profile, sessionId);
-    if (kind === 'mock') fs.rmSync(copy, { recursive: true, force: true });
+    // A locked file (antivirus, a process still exiting) must not lose the other runs.
+    try { deleteSessionFiles(profile, sessionId); } catch (e) { console.error(`could not delete the session file: ${e.message}`); }
+    try { if (kind === 'mock') fs.rmSync(copy, { recursive: true, force: true, maxRetries: 5 }); } catch (e) { console.error(`could not remove ${copy}: ${e.message}`); }
   }
 }
 
@@ -837,8 +855,14 @@ export async function setup({ production, pluginDir }) {
   fs.mkdirSync(path.join(profile, 'work'), { recursive: true });
   const copy = preparePlugin({ kind, profile, pluginDir });
   console.log(`Test profile: ${profile}\nIn the Claude window:\n  1. /login to Claude.\n  2. /mcp, choose ${PITCHIT_SERVER}, and sign in with the ${kind} test account.\nThen /exit.`);
-  const [cmd, lead] = claudeCommand();
-  const child = spawn(cmd, [...lead, '--plugin-dir', copy], { env: claudeEnv(profile), cwd: path.join(profile, 'work'), stdio: 'inherit' });
+  let child;
+  try {
+    const [cmd, lead] = claudeCommand();
+    child = spawn(cmd, [...lead, '--plugin-dir', copy], { env: claudeEnv(profile), cwd: path.join(profile, 'work'), stdio: 'inherit' });
+  } catch (e) {
+    console.error(`could not start claude: ${e.message}`);
+    return 2;
+  }
   return new Promise(resolve => {
     child.on('error', e => { console.error(`could not start claude: ${e.message}`); resolve(2); });
     child.on('close', code => resolve(code ?? 0));

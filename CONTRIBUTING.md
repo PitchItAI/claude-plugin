@@ -12,7 +12,7 @@ It also runs the skill test harness's own tests (`node --test "tests/*.test.mjs"
 
 ## Testing skills
 
-`scripts/skill-test.mjs` sends the messages a user would type to `claude -p` with this plugin loaded, several times, and checks what Claude answered and did. Run it on your own machine before you change a skill, and again after. It needs Node 22.18 or later and Claude Code on your `PATH` (or `CLAUDE_BIN` set to it).
+`scripts/skill-test.mjs` sends the messages a user would type to `claude -p` with this plugin loaded, several times, and checks what Claude answered and did. Run it on your own machine before you change a skill, and again after. It needs Node 22.18 or later and Claude Code on your `PATH` (or `CLAUDE_BIN` set to `claude.exe` or a `.js` file; not a `.cmd` shim).
 
 There are two kinds of test:
 
@@ -31,11 +31,13 @@ This opens Claude in a separate test profile (`~/.skill-test-profiles/default`; 
 
 ```
 node scripts/skill-test.mjs find-jobs/new-jobs        one scenario
-node scripts/skill-test.mjs find-jobs                 every scenario of a skill
+node scripts/skill-test.mjs find-jobs --mock          every mock scenario of a skill
 node scripts/skill-test.mjs all --mock                every mock scenario
 node scripts/skill-test.mjs all --staging             every staging scenario
 node scripts/skill-test.mjs path/to/one-off.json      a scenario file anywhere
 ```
+
+A skill or `all` without `--mock` also runs the staging scenarios, which need the staging sign-in.
 
 | Option | Meaning |
 |---|---|
@@ -94,7 +96,7 @@ Every check is optional. A count is a number (`3`), a minimum (`"1+"`) or a rang
 | `web_searches` | The number of web searches matches |
 | `chrome_calls` | The number of Claude in Chrome calls matches |
 | `linkedin_non_search_urls` | The number of LinkedIn pages opened that are not a people search matches |
-| `profile_urls` | The number of LinkedIn profile pages opened matches |
+| `profile_urls` | The number of LinkedIn profile pages opened matches. Both count only pages Claude opened by URL, not one reached by clicking a link. |
 | `clicks` | The number of Chrome clicks matches |
 | `tab_closed` | The Chrome tab was closed (`true` or `false`) |
 | `text_before_first_check` | Claude wrote something before its first web search or Chrome call (`true` or `false`) |
