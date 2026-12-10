@@ -230,6 +230,8 @@ test('setupProblems catches a wrong plugin, an expired sign-in, missing tools an
   assert.match(h.setupProblems(goodInit(), { ...opts, chrome: true })[0], /Chrome is on/);
   assert.match(h.setupProblems(goodInit({ tools: [...goodInit().tools, `${h.CHROME}navigate`] }), opts)[0], /Chrome is off/);
   assert.match(h.setupProblems(goodInit(), { ...opts, plugins: ['caveman@caveman'] })[0], /caveman@caveman did not load/);
+  assert.match(h.setupProblems(goodInit({ plugins: [...goodInit().plugins, { name: 'caveman', path: '/x' }] }), opts)[0], /caveman is on but not in the scenario/);
+  assert.deepEqual(h.setupProblems(goodInit({ plugins: [...goodInit().plugins, { name: 'caveman', path: '/x' }] }), { ...opts, plugins: ['caveman@caveman'] }), []);
 });
 
 test('parseJudge reads one verdict per rule and fails rules it cannot read', () => {
@@ -347,6 +349,17 @@ test('confirmProduction needs the exact word', async () => {
   assert.equal(await h.confirmProduction(Readable.from([]), sink), false);
 });
 
+test('runSettings and judgeArgs turn off installed plugins the scenario does not list', () => {
+  const r = h.runSettings({ kind: 'mock', plugins: ['caveman@caveman'], installed: ['caveman@caveman', 'other@market', 'pitchit@pitchit-plugins'] });
+  assert.deepEqual(r.enabledPlugins, { 'caveman@caveman': true, 'other@market': false, 'pitchit@pitchit-plugins': false });
+  assert.deepEqual(h.runSettings({ kind: 'mock' }), {});
+  const file = path.join(tmp(), 'judge-settings.json');
+  const a = h.judgeArgs('sonnet', { installed: ['caveman@caveman'], settingsFile: file });
+  assert.equal(a[a.indexOf('--settings') + 1], file);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).enabledPlugins, { 'caveman@caveman': false });
+  assert.ok(!h.judgeArgs('sonnet').includes('--settings'));
+});
+
 test('formatReport shows each run, passed/runs per check, cost and the folder', () => {
   const sc = { name: 'find-jobs/apply-needs-yes' };
   const r = h.formatReport(sc, 'mock', [
@@ -357,6 +370,12 @@ test('formatReport shows each run, passed/runs per check, cost and the folder', 
   assert.match(r, /run 2  FAIL  turn 2 state: expected no entries, found External-2 at Sent/);
   assert.match(r, /turn 2 state\s+1\/2/);
   assert.match(r, /cost: \$0\.55/);
+  const withSetup = h.formatReport(sc, 'staging', [
+    { status: 'PASS', checks: [{ name: 'writes', ok: true }, { name: 'judge', ok: true }], cost: 0 },
+    { status: 'SETUP ERROR', error: 'the judge failed', checks: [{ name: 'writes', ok: false, detail: '1 PitchIt write attempted (blocked)' }], cost: 0 },
+  ], '/runs/y');
+  assert.match(withSetup, /run 2  SETUP ERROR  the judge failed; writes: 1 PitchIt write attempted/);
+  assert.match(withSetup, /judge\s+1\/1/, 'counted over the runs that ran it');
   assert.match(r, /transcripts: \/runs\/x/);
 });
 
@@ -461,6 +480,16 @@ test('e2e: a judge that cannot run is a SETUP ERROR, not a failure', async () =>
   const r = await e2e({ scenario: { fixture: 'full-25-jobs', prompt: 'Any new jobs for me?', checks: { judge: ['No numeric score.'] } }, mode: 'judgefails' });
   assert.equal(r.code, 2, r.report);
   assert.match(r.report, /SETUP ERROR.*the judge failed \(exit 1\): model not found/);
+  assert.match(r.report, /Stopped: the judge could not run/);
+});
+
+test('e2e: Chrome opening PitchIt in the real browser fails the run', async () => {
+  const r = await e2e({
+    scenario: { fixture: 'full-25-jobs', prompt: 'Any new jobs for me?', setup: { chrome: true } },
+    plan: { 'Any new jobs for me?': { text: 'x', calls: [{ name: `${h.CHROME}navigate`, input: { url: 'https://pitchit.co.il/app/jobs/external/2' } }] } },
+  });
+  assert.equal(r.code, 1, r.report);
+  assert.match(r.report, /chrome_off_pitchit: Chrome used PitchIt's site 1 time/);
 });
 
 test('e2e: a failing judge rule fails the run', async () => {

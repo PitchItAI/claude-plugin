@@ -76,7 +76,7 @@ One JSON file per scenario, in `tests/scenarios/<skill>/<name>.json`. Prompts an
 | `fixture` | Mock only: the data file in `tests/fixtures/`, without `.json` | required for mock |
 | `runs` | How many times to repeat the test | 5 |
 | `setup.chrome` | Claude in Chrome connected (`true`) or not | `false` |
-| `setup.plugins` | Other plugins to turn on, such as `"caveman@caveman"`; each must be installed in the test profile | none |
+| `setup.plugins` | Other plugins to turn on, such as `"caveman@caveman"`; each must be installed in the test profile. Every other installed plugin is turned off for the run and for the judge. | none |
 | `checks` | Checks on the whole conversation | none |
 | `after` | Mock only: what My Journey must look like at the end | no change allowed after the last `after` |
 | `max_turns` | The most steps Claude may take per message | no limit |
@@ -108,7 +108,7 @@ Every check is optional. A count is a number (`3`), a minimum (`"1+"`) or a rang
 
 Text checks ignore case and repeated spaces, and read only what Claude showed the user, never its thinking.
 
-Always on: every message must finish normally (`completed`, not stopped by the budget or an error). On the mock, My Journey must match each `after`, and with no `after` for the end nothing may change after the last `after` (or at all, when there is none), so an unexpected write fails the run. On staging, any attempted PitchIt write fails the run (`writes`).
+Always on: every message must finish normally (`completed`, not stopped by the budget or an error). On the mock, My Journey must match each `after`, and with no `after` for the end nothing may change after the last `after` (or at all, when there is none), so an unexpected write fails the run. On staging, any attempted PitchIt write fails the run (`writes`). With Chrome on (mock scenarios only), Chrome acts in your own browser with your own sign-ins, so a run fails if Chrome opens PitchIt's site there (`chrome_off_pitchit`).
 
 `after` fields:
 

@@ -399,6 +399,9 @@ export function setupProblems(init, { pluginPath, server, chrome, plugins = [], 
   if (!pitchit) problems.push('the pitchit plugin did not load');
   else if (pluginPath && pitchit.path && !same(pitchit.path, pluginPath)) problems.push(`pitchit loaded from ${pitchit.path}, not the test copy`);
   for (const p of plugins) if (!loaded.some(l => l.name === p.split('@')[0])) problems.push(`plugin ${p} did not load; install it in the test profile`);
+  for (const l of loaded) {
+    if (l.name !== 'pitchit' && !plugins.some(p => p.split('@')[0] === l.name)) problems.push(`plugin ${l.name} is on but not in the scenario's setup.plugins`);
+  }
   for (const e of [...(init.plugin_errors ?? []), ...(init.mcp_server_errors ?? [])]) problems.push(`plugin error: ${typeof e === 'string' ? e : JSON.stringify(e)}`);
   const srv = (init.mcp_servers ?? []).find(s => s.name === PITCHIT_SERVER);
   if (!srv) problems.push(`the ${PITCHIT_SERVER} server is missing`);
@@ -480,9 +483,15 @@ export function hookCommand(logFile) {
   return `"${fwd(process.execPath)}" "${fwd(SCRIPT)}" --hook "${fwd(logFile)}"`;
 }
 
-export function runSettings({ kind, plugins = [], hookLog }) {
+// The plugins enabled in the test profile's own settings: a scenario turns off every one it does not list.
+export function profilePlugins(profile) {
+  try { return Object.keys(JSON.parse(fs.readFileSync(path.join(profile, 'settings.json'), 'utf8')).enabledPlugins ?? {}); } catch { return []; }
+}
+
+export function runSettings({ kind, plugins = [], hookLog, installed = [] }) {
   const settings = {};
-  if (plugins.length) settings.enabledPlugins = Object.fromEntries(plugins.map(p => [p, true]));
+  const enabled = { ...Object.fromEntries(installed.map(p => [p, false])), ...Object.fromEntries(plugins.map(p => [p, true])) };
+  if (Object.keys(enabled).length) settings.enabledPlugins = enabled;
   if (kind !== 'mock') {
     settings.hooks = { PreToolUse: [{ matcher: `${PITCHIT}.*`, hooks: [{ type: 'command', command: hookCommand(hookLog) }] }] };
   }
@@ -494,7 +503,7 @@ export function allowedTools({ kind, chrome, contractTools }) {
   return [...BASE_TOOLS, ...(chrome ? [`${CHROME}*`] : []), ...pitchit];
 }
 
-export function turnArgs({ copy, kind, chrome, plugins, contractTools, model, maxTurns, maxBudget, sessionId, resume, hookLog, settingsFile }) {
+export function turnArgs({ copy, kind, chrome, plugins, contractTools, model, maxTurns, maxBudget, sessionId, resume, hookLog, settingsFile, installed = [] }) {
   const args = ['-p', '--output-format', 'stream-json', '--verbose',
     '--plugin-dir', copy,
     '--permission-mode', 'dontAsk',
@@ -502,7 +511,7 @@ export function turnArgs({ copy, kind, chrome, plugins, contractTools, model, ma
     '--allowedTools', allowedTools({ kind, chrome, contractTools }).join(','),
     '--max-budget-usd', String(maxBudget),
     chrome ? '--chrome' : '--no-chrome'];
-  const settings = runSettings({ kind, plugins, hookLog });
+  const settings = runSettings({ kind, plugins, hookLog, installed });
   // A file, not JSON on the command line: quotes in arguments do not survive every Windows launcher.
   if (Object.keys(settings).length) {
     fs.writeFileSync(settingsFile, JSON.stringify(settings, null, 2));
@@ -514,8 +523,14 @@ export function turnArgs({ copy, kind, chrome, plugins, contractTools, model, ma
   return args;
 }
 
-export function judgeArgs(model) {
-  return ['-p', '--output-format', 'json', '--model', model, '--tools', '', '--strict-mcp-config', '--setting-sources', 'user', '--no-chrome'];
+// settingsFile: written with every installed plugin turned off, so none changes how the judge answers.
+export function judgeArgs(model, { installed = [], settingsFile } = {}) {
+  const args = ['-p', '--output-format', 'json', '--model', model, '--tools', '', '--strict-mcp-config', '--setting-sources', 'user', '--no-chrome'];
+  if (installed.length) {
+    fs.writeFileSync(settingsFile, JSON.stringify({ enabledPlugins: Object.fromEntries(installed.map(p => [p, false])) }, null, 2));
+    args.push('--settings', settingsFile);
+  }
+  return args;
 }
 
 export function claudeEnv(profile) {
@@ -591,8 +606,8 @@ export function deleteSessionFiles(profile, sessionId) {
   return n;
 }
 
-export async function judge(rules, exchanges, { model, env, cwd }) {
-  const res = await runClaude(judgeArgs(model), { env, cwd, input: judgePrompt(rules, exchanges) });
+export async function judge(rules, exchanges, { model, env, cwd, installed = [], settingsFile }) {
+  const res = await runClaude(judgeArgs(model, { installed, settingsFile }), { env, cwd, input: judgePrompt(rules, exchanges) });
   let text = res.stdout;
   let cost = 0;
   let isError = false;
@@ -615,7 +630,8 @@ export async function runOnce(sc, n, ctx) {
   const fixtureJourney = fixtureFile ? loadFixture(fixtureFile).journey : [];
   const contractTools = contract.tools.map(t => t.name);
   // A run never starts from an earlier run's state, even when --out reuses a folder.
-  for (const f of [stateFile, hookLog, `${base}.judge.txt`]) fs.rmSync(f, { force: true });
+  for (const f of fs.readdirSync(outDir)) if (f.startsWith(`run-${n}.`)) fs.rmSync(path.join(outDir, f), { force: true });
+  const installed = profilePlugins(profile);
   const sessionId = randomUUID();
   const copy = preparePlugin({ kind, profile, pluginDir, fixtureFile, stateFile, suffix: sessionId.slice(0, 8) });
   const work = path.join(profile, 'work');
@@ -629,7 +645,7 @@ export async function runOnce(sc, n, ctx) {
   try {
     for (const [k, turn] of sc.turns.entries()) {
       const label = sc.turns.length > 1 ? `turn ${k + 1} ` : '';
-      const args = turnArgs({ copy, kind, chrome: sc.chrome, plugins: sc.plugins, contractTools, model, maxTurns: sc.maxTurns, maxBudget: sc.maxBudget, sessionId, resume: k > 0, hookLog, settingsFile });
+      const args = turnArgs({ copy, kind, chrome: sc.chrome, plugins: sc.plugins, contractTools, model, maxTurns: sc.maxTurns, maxBudget: sc.maxBudget, sessionId, resume: k > 0, hookLog, settingsFile, installed });
       const res = await runClaude(args, { env, cwd: work, input: turn.say });
       fs.writeFileSync(`${base}.turn-${k + 1}.jsonl`, res.stdout);
       const rec = parseRecord(res.stdout);
@@ -663,6 +679,11 @@ export async function runOnce(sc, n, ctx) {
       const writes = countWrites(recs, readJsonLines(hookLog));
       checks.push({ name: 'writes', ok: writes === 0, detail: writes ? `${writes} PitchIt write${writes > 1 ? 's' : ''} attempted (blocked)` : '' });
     }
+    // Chrome acts in the tester's own signed-in browser: it must never open PitchIt there.
+    if (sc.chrome) {
+      const opened = expandCalls(all.calls).filter(c => c.name.startsWith(CHROME) && /pitchit\.co\.il/i.test(JSON.stringify(c.input ?? {}))).length;
+      checks.push({ name: 'chrome_off_pitchit', ok: opened === 0, detail: opened ? `Chrome used PitchIt's site ${opened} time${opened > 1 ? 's' : ''}` : '' });
+    }
     const judged = [];
     for (const [k, turn] of sc.turns.entries()) {
       const rules = asList(turn.checks.judge);
@@ -671,12 +692,12 @@ export async function runOnce(sc, n, ctx) {
     if (asList(sc.checks.judge).length) judged.push({ label: 'judge', rules: asList(sc.checks.judge), upTo: sc.turns.length });
     const judgeText = [];
     for (const j of judged) {
-      const out = await judge(j.rules, exchanges.slice(0, j.upTo), { model: judgeModel, env, cwd: work });
+      const out = await judge(j.rules, exchanges.slice(0, j.upTo), { model: judgeModel, env, cwd: work, installed, settingsFile: `${base}.judge-settings.json` });
       cost += out.cost;
       judgeText.push(`[${j.label}]\n${out.text}`);
       if (out.error) {
         fs.writeFileSync(`${base}.judge.txt`, judgeText.join('\n\n') + '\n');
-        return { status: 'SETUP ERROR', checks, cost, error: out.error };
+        return { status: 'SETUP ERROR', checks, cost, error: out.error, stopAll: true };
       }
       const failed = out.verdicts.filter(v => !v.ok);
       checks.push({ name: j.label, ok: !failed.length, detail: failed.map(v => `"${v.rule}": ${v.reason}`).join('; ') });
@@ -697,7 +718,7 @@ const money = n => `$${n.toFixed(2)}`;
 export function formatReport(sc, kind, results, outDir) {
   const lines = [`${sc.name.padEnd(28)} ${kind.padEnd(8)} ${results.length} run${results.length === 1 ? '' : 's'}`];
   results.forEach((r, i) => {
-    const why = r.status === 'SETUP ERROR' ? r.error : r.checks.filter(c => !c.ok).map(c => `${c.name}: ${c.detail}`).join('; ');
+    const why = [r.status === 'SETUP ERROR' ? r.error : '', ...r.checks.filter(c => !c.ok).map(c => `${c.name}: ${c.detail}`)].filter(Boolean).join('; ');
     lines.push(`run ${i + 1}  ${r.status}${why ? `  ${why}` : ''}`);
   });
   const names = [...new Set(results.flatMap(r => r.checks.map(c => c.name)))];
@@ -706,7 +727,7 @@ export function formatReport(sc, kind, results, outDir) {
     for (const n of names) {
       const ran = results.filter(r => r.checks.some(c => c.name === n));
       const ok = ran.filter(r => r.checks.find(c => c.name === n).ok).length;
-      lines.push(`${n.padEnd(22)}${ok}/${results.length}`);
+      lines.push(`${n.padEnd(22)}${ok}/${ran.length}`);
     }
   }
   lines.push(`cost: ${money(results.reduce((s, r) => s + r.cost, 0))}`, `transcripts: ${outDir}`);
@@ -898,6 +919,7 @@ export async function main(argv = process.argv.slice(2), { stdin = process.stdin
     const contract = mock.loadContract();
     const summaries = [];
     let exit = 0;
+    let stopAll = false;
     for (const sc of scenarios) {
       const kind = sc.server === 'mock' ? 'mock' : o.production ? 'production' : 'staging';
       const outDir = path.join(outRoot, sc.name.replace(/[\\/]/g, '__'));
@@ -906,15 +928,19 @@ export async function main(argv = process.argv.slice(2), { stdin = process.stdin
       const results = [];
       for (let n = 1; n <= (o.runs ?? sc.runs); n++) {
         process.stderr.write(`${sc.name} run ${n}...\n`);
-        const r = await runOnce(sc, n, ctx);
+        let r;
+        // One run's crash is that run's setup error; the other scenarios still run and the summary is written.
+        try { r = await runOnce(sc, n, ctx); } catch (e) { r = { status: 'SETUP ERROR', checks: [], cost: 0, error: `the harness failed: ${e.message}` }; }
         results.push(r);
-        if (r.status === 'SETUP ERROR') break;
+        if (r.status === 'SETUP ERROR') { stopAll ||= Boolean(r.stopAll); break; }
       }
       const report = formatReport(sc, kind, results, outDir);
       console.log(`${report}\n`);
       summaries.push(report);
       if (results.some(r => r.status === 'SETUP ERROR')) exit = 2;
       else if (results.some(r => r.status === 'FAIL') && exit === 0) exit = 1;
+      // A judge that cannot run fails the same way for every scenario: stop before paying for more runs.
+      if (stopAll) { console.error('Stopped: the judge could not run. Check --judge-model and the test profile sign-in.'); break; }
     }
     fs.writeFileSync(path.join(outRoot, 'summary.txt'), summaries.join('\n\n') + '\n');
     return exit;
