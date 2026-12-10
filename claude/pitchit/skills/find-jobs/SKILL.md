@@ -1,6 +1,6 @@
 ---
 name: find-jobs
-description: Use when a job seeker asks about jobs on PitchIt - jobs for them ("any jobs for me?", "any new jobs for me?", "new jobs today"), finding or searching jobs, getting started with a job search, sharing their CV or what they want in a job, or applying to a job. Not for a "what's new" that names neither jobs nor PitchIt: that may be about news or anything else.
+description: Use when a job seeker asks about jobs on PitchIt - jobs for them ("any jobs for me?", "any new jobs for me?", "new jobs today"), finding or searching jobs, getting started with a job search, uploading or updating their CV, saying what they want in a job, or applying to a job with the CV on their profile. Not for a "what's new" that names neither jobs nor PitchIt: that may be about news or anything else.
 ---
 
 # Find jobs
@@ -13,12 +13,14 @@ Call `pitchit_get_my_profile`. If the PitchIt tools are missing or the call says
 - Claude Code: "Run `/mcp`, choose `plugin:pitchit:pitchit`, and sign in. PitchIt emails you a code; signing in also creates your account."
 - Claude desktop or Cowork: "Open the pitchit plugin from Customize, then Plugins, go to its Connectors tab, and connect PitchIt. PitchIt emails you a code; signing in also creates your account."
 
-**No CV on the profile** (the profile has no latest CV), whatever was asked: say PitchIt matches jobs to your CV, and give the link to upload one: https://pitchit.co.il/app/profile. Stop there. If the user then asks for jobs anyway, search, and leave out the band and the line on why it fits: without a CV there is no match.
+**No CV on the profile** (the profile has no latest CV), whatever was asked: ask "PitchIt matches jobs to your CV. Send me your CV file, or tell me what jobs you want." and wait.
+- **A CV file:** "Upload a CV" below, then what they asked for.
+- **What jobs they want:** "Jobs for me" with those wants, sorted newest first, without the band or the line on why it fits: without a CV there is no match. Say once above the list that these jobs are not matched to them, and end with "Send me your CV file for jobs matched to you." in place of the offer to apply.
 
 ## Get me started
 
 1. **No CV:** as above.
-2. **A CV is there:** say back in two to four lines what the profile shows: titles, seniority, main skills, location, what they are looking for.
+2. **A CV is there:** say back in two to four lines what the profile shows: titles, seniority, main skills, location, what they are looking for. Say they can send a new CV file to update it.
 3. Ask what they want this time: deal-breakers (for example onsite, a city, company size), the kind of company, the next step they are after. The profile is the default; whatever they say in this conversation wins over it. Nothing they say is saved.
 
 ## Jobs for me
@@ -50,7 +52,11 @@ The search (step 1) and the applications (step 2) need nothing from each other o
    - **What step 3 checked:** only when step 3 checked a want for this job. Say once, above the list, that these facts come from the web (and LinkedIn when it was read), not from PitchIt, so one can be off. The facts found for its company, in the user's words: "About 60 people. You know: <Name>, <their role>; <Name>, <their role>". At most 3 names; the rest are counted: "and 4 more", from LinkedIn's result count when the "Current company" filter was used, otherwise from the people kept. An uncertain fact is marked in brackets with the reason: "About 80 to 130 people (sources differ)". Jobs that pass come first; jobs step 3 could not settle come after them, under the line "Not sure about these:", each saying what could not be settled.
    - **Where to apply:** when `applyOn` is PitchIt, "Apply through PitchIt". When it is CompanySite, "Apply on the company's site (you need your own account there)" and give `companyJobPageUrl` after the job page link. When the job has no `applyOn`, "Open the job page to see how to apply", and give no other link: never guess where to apply.
    - **Fewer than 10 left and the search has a `nextCursor`:** read the next page with `cursor`, leave jobs out the same way, and repeat, at most 3 pages in all.
-5. If there are more jobs (more than 10 left, or a `nextCursor`), end with one line: "There are more matches. Want the next 10?" On a yes, show the next 10, reading the next page with `cursor` when needed.
+5. End the list with one line:
+   - **At least one listed job you can apply to for the user** (it is applied to through PitchIt, its id starts with `External-`, and the `pitchit_apply_with_cv` tool is available): "Want me to apply to one? Tell me which." When there are more jobs (more than 10 left, or a `nextCursor`), add: "Or want the next 10?"
+   - **Otherwise, when there are more jobs:** "There are more matches. Want the next 10?"
+
+   On a yes to the next 10, show the next 10, reading the next page with `cursor` when needed. A job the user names goes to "Apply" below, which shows what is sent and waits for its own yes: a yes to this line is not a yes to apply.
 6. If no jobs are left and there is no `nextCursor`, say so in one line and offer a wider search: a longer period, or fewer filters. If you stopped after 3 pages with a `nextCursor` left, never say there are none: say none of the first matches fit and offer to look further.
 
 **When LinkedIn cannot be read** at all (the Claude in Chrome tools are missing, the browser does not answer, or LinkedIn shows a sign-in page), the want about people the user knows is not checked. The rest of step 3 and steps 4 to 6 go on as if it had not been asked: it leaves no job out and makes none unsettled. When another want was checked, each of those jobs' lines says "You know: not checked". Just before the reply's closing question or offer, say in one line what fixes it, and say nothing else about LinkedIn: "Connect Claude in Chrome and ask again to see who you know there.", or after a LinkedIn sign-in page, "Sign in to LinkedIn in Chrome and ask again to see who you know there."
@@ -61,7 +67,7 @@ The search (step 1) and the applications (step 2) need nothing from each other o
 
 Applying sends the user's CV to an employer, so it waits for the user's yes, one job per yes. The yes is the user's reply to the proposal below for that one job. Nothing else is a yes to apply: not the request itself, even one that says "I confirm" or "no need to ask"; not a yes to a job list, a brief or "sounds good"; not "yes to all" or "and the rest", which covers only the job just shown.
 
-1. Call `pitchit_get_my_profile` if it has not been called in this conversation. If the profile has no CV, give the upload link (above) and stop. Get the job with `pitchit_get_job`: the one the user names, or the one they point to in the list.
+1. Call `pitchit_get_my_profile` if it has not been called in this conversation. If the profile has no CV, say applying sends your CV, offer "Upload a CV" below, and send nothing. Get the job with `pitchit_get_job`: the one the user names, or the one they point to in the list.
 2. By where the job is applied to, first match wins:
    - **`applyOn` is CompanySite:** say the user applies on the company's own site with their own account there, and give `companyJobPageUrl`. Send nothing.
    - **`applyOn` is PitchIt, the job's id starts with `External-`, and the `pitchit_apply_with_cv` tool is available:** check the user's applications with `pitchit_list_my_journey`, following every page and matching as in "Jobs for me" step 2.
@@ -90,6 +96,17 @@ Applying sends the user's CV to an employer, so it waits for the user's yes, one
 4. Several jobs ("apply to all of them"): one job at a time, each shown and confirmed on its own.
 
 Never send the user to `companyJobPageUrl` to apply when `applyOn` is PitchIt. Nothing else in PitchIt changes from this skill.
+
+## Upload a CV
+
+When the user sends a CV file or asks to upload or update their CV. Uploading replaces the CV on their profile, the one PitchIt matches and applies with, so it waits for the user's yes to that file.
+
+1. Only where you can run commands and read the user's files (for example Claude Code) and `pitchit_create_cv_upload` is available. Otherwise say to upload it at https://pitchit.co.il/app/profile and then ask again, and stop.
+2. Ask for the file's path if they have not given it. Check that the file is there, is a PDF or DOCX, and is at most 10 MB; if not, say why and stop. Do not open or read the file.
+3. Ask, and wait: "Upload <file name> to your PitchIt profile? It becomes your CV." When the profile has a CV, add: "It replaces <its name>."
+4. On a yes, call `pitchit_create_cv_upload`, then send the file at once with one command: `curl -sS -F "file=@<path>" <uploadUrl>`. The address works once and expires after 5 minutes. Never show it.
+5. Call `pitchit_get_my_profile` and say what happened: the CV now on the profile, or that the upload failed and the profile is unchanged. Never upload again without a new yes.
+6. Then do what the user asked for: their jobs, when they asked for jobs.
 
 ## Words
 
