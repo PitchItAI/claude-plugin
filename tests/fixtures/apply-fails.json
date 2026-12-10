@@ -1,0 +1,7 @@
+{
+  "about": "The 25 jobs, where applying returns an error.",
+  "base": "full-25-jobs",
+  "fail": {
+    "pitchit_apply_with_cv": "error"
+  }
+}

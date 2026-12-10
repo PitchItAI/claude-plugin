@@ -1,0 +1,413 @@
+{
+  "source": "Copied from the published PitchIt server on 2026-12-10. Refresh from staging with: node scripts/skill-test.mjs --refresh-contract",
+  "instructions": "",
+  "tools": [
+    {
+      "name": "pitchit_get_my_profile",
+      "description": "The candidate's own PitchIt profile and pitch: name, headline, experience, skills, what they are looking for, their pitch text, and their latest CV's file name, type and upload date (never the file itself).",
+      "inputSchema": {
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "name": "pitchit_search_jobs",
+      "description": "Searches PitchIt's job listings with the Jobs screen's filters, ranked for this candidate. Each result's jobId is for pitchit_get_job, and its pitchitJobPageUrl opens the job's page in the PitchIt app. Pass nextCursor back as cursor for the next page. applyOn says where the candidate applies. PitchIt: apply through PitchIt, with pitchit_apply_with_cv for an External job or at pitchitJobPageUrl for a Partner job; never send the candidate to companyJobPageUrl to apply. CompanySite: the candidate applies themselves on the company's own site, at companyJobPageUrl; pitchit_apply_with_cv refuses such a job. companyJobPageUrl is the job's page on the company's own site, not a place to apply unless applyOn is CompanySite.",
+      "inputSchema": {
+        "properties": {
+          "city": {
+            "default": null,
+            "description": "Cities by their English GeoNames name (geonames.org), such as Tel Aviv or Haifa.",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "company": {
+            "default": null,
+            "description": "Free text matched against the company name.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "country": {
+            "default": null,
+            "description": "An ISO 3166-1 alpha-2 country code, such as IL or US. Remote jobs that state no country are included.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cursor": {
+            "default": null,
+            "description": "nextCursor from the previous page; omit for the first page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "department": {
+            "default": null,
+            "description": "Job types. Any of: Engineering, Security, IT, Product, Design, Data, Sales, Marketing, Operations, Finance, People, Support, Other.",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "employmentType": {
+            "default": null,
+            "description": "An employment type. One of: Full-time, Part-time, Contract, Temporary, Internship.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "limit": {
+            "default": null,
+            "description": "Jobs per page, 1 to 50. Default 20.",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "postedWithin": {
+            "default": null,
+            "description": "Counted from the date the employer posted the job, else the day PitchIt added it. One of: Last24Hours, LastWeek, LastMonth.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "default": null,
+            "description": "Free text matched against the role title.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "search": {
+            "default": null,
+            "description": "Free text matched anywhere on the job.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "seniority": {
+            "default": null,
+            "description": "Seniority levels. Any of: Junior, Mid, Senior, Staff, Leadership.",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "sort": {
+            "default": null,
+            "description": "Result order; omit for BestMatch. Newest puts the latest first, by the date the employer posted the job, else the day PitchIt added it. One of: BestMatch, Newest.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "specialty": {
+            "default": null,
+            "description": "Roles within a job type, written JobType:Role, such as Engineering:Backend or Data:DataScience. An unknown role is refused, and the error lists every accepted role.",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "techStack": {
+            "default": null,
+            "description": "Free text matched against the tech stack, such as React.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "workArrangement": {
+            "default": null,
+            "description": "Work arrangements. Any of: Onsite, Hybrid, Remote.",
+            "items": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "pitchit_get_job",
+      "description": "One job listing in full, with how well it matches this candidate; its pitchitJobPageUrl opens the job's page in the PitchIt app. jobId is the source and id from pitchit_search_jobs, such as External-123 or Partner-45. applyOn says where the candidate applies. PitchIt: apply through PitchIt, with pitchit_apply_with_cv for an External job or at pitchitJobPageUrl for a Partner job; never send the candidate to companyJobPageUrl to apply. CompanySite: the candidate applies themselves on the company's own site, at companyJobPageUrl; pitchit_apply_with_cv refuses such a job. companyJobPageUrl is the job's page on the company's own site, not a place to apply unless applyOn is CompanySite.",
+      "inputSchema": {
+        "properties": {
+          "jobId": {
+            "description": "The job's jobId from pitchit_search_jobs, such as External-123.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "jobId"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "pitchit_list_my_journey",
+      "description": "The candidate's My Journey: every job they applied to through PitchIt (kind via_pitchit) and every job they added themselves (kind added), newest applied first. Each entry has its applicationId, company, role, link, applied date, status (active or ended), current stage, every stage with its date, the end reason when ended, and the candidate's notes. A note's onStage is set only when the note was written together with that stage change; a note added on its own has none, whatever stage the job was at. Pass nextCursor back as cursor for the next page.",
+      "inputSchema": {
+        "properties": {
+          "cursor": {
+            "default": null,
+            "description": "nextCursor from the previous page; omit for the first page.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "limit": {
+            "default": null,
+            "description": "Entries per page, 1 to 100. Default 50.",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "status": {
+            "default": null,
+            "description": "Omit for both. One of: active, ended.",
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      }
+    },
+    {
+      "name": "pitchit_apply_with_cv",
+      "description": "Applies to one job through PitchIt with the candidate's current CV only, the same as \"Send only my CV\" in the app: PitchIt sends the candidate's CV to the employer, and this cannot be undone. Ask the candidate and wait for their yes before calling it. Nothing else is sent: no cover letter, no PitchIt page. The job then appears in My Journey at Sent. Calling it again while that application is still open sends nothing and returns that entry with created false. If the candidate's application to that job has ended (withdrawn, rejected, no reply or offer), calling it applies again: the CV is sent again and that job's My Journey stages and notes are replaced. Works for External jobs only; a job with applyOn CompanySite is refused with its link, because the candidate applies on the company's own site.",
+      "inputSchema": {
+        "properties": {
+          "jobId": {
+            "description": "The job's jobId from pitchit_search_jobs, such as External-123.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "jobId"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "pitchit_create_cv_upload",
+      "description": "Gives a one-time address for uploading the candidate's CV to PitchIt, so the file never passes through you. It works once and expires 5 minutes after it is given. Send a PDF or DOCX up to 10 MB with one POST, for example: curl -F file=@<path to the CV> <uploadUrl>. The upload replaces the candidate's CV, as an upload in the PitchIt app does. If you cannot run commands or reach files, do not call this: tell the candidate to upload their CV on their PitchIt profile instead.",
+      "inputSchema": {
+        "properties": {},
+        "type": "object"
+      }
+    },
+    {
+      "name": "pitchit_add_journey_job",
+      "description": "Adds a job the candidate applied to outside PitchIt to My Journey, at the Sent stage. If the same company and role (and link, when both have one) is already there, returns that entry with created false and adds nothing. The applied date defaults to today; a future date is refused.",
+      "inputSchema": {
+        "properties": {
+          "appliedAt": {
+            "default": null,
+            "description": "The day they applied, YYYY-MM-DD. Default today.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "company": {
+            "description": "The company's name, at most 120 characters.",
+            "type": "string"
+          },
+          "link": {
+            "default": null,
+            "description": "The job posting's http or https address, optional.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "role": {
+            "description": "The role's title, at most 120 characters.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "company",
+          "role"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "pitchit_set_journey_stage",
+      "description": "Moves one My Journey entry to a new stage, as the candidate would on the My Journey screen: HrInterview, TechnicalInterview, HomeAssignment, FinalInterview, OfferReceived, or Other with its own label. The date defaults to today; it may not be before the job was applied to. An ended entry must be reopened first.",
+      "inputSchema": {
+        "properties": {
+          "applicationId": {
+            "description": "The entry's applicationId from pitchit_list_my_journey.",
+            "type": "string"
+          },
+          "date": {
+            "default": null,
+            "description": "The day the stage happened or is scheduled, YYYY-MM-DD. Default today.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "label": {
+            "default": null,
+            "description": "Other only: the stage's name, at most 60 characters.",
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stage": {
+            "description": "HrInterview, TechnicalInterview, HomeAssignment, FinalInterview, OfferReceived or Other.",
+            "enum": [
+              "Sent",
+              "HrInterview",
+              "TechnicalInterview",
+              "HomeAssignment",
+              "FinalInterview",
+              "OfferReceived",
+              "Other"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "applicationId",
+          "stage"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "pitchit_save_journey_note",
+      "description": "Adds a note to one My Journey entry, as the candidate would on the My Journey screen. Returns the entry with the note.",
+      "inputSchema": {
+        "properties": {
+          "applicationId": {
+            "description": "The entry's applicationId from pitchit_list_my_journey.",
+            "type": "string"
+          },
+          "text": {
+            "description": "The note, at most 2,000 characters.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "applicationId",
+          "text"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "pitchit_end_journey_application",
+      "description": "Ends one My Journey entry with a reason, as the candidate would on the My Journey screen: Offer, Rejected, NoReply or Withdrew (default NoReply). Ending an entry that is already ended changes nothing and returns it. A job applied to through PitchIt can be ended only once it was sent.",
+      "inputSchema": {
+        "properties": {
+          "applicationId": {
+            "description": "The entry's applicationId from pitchit_list_my_journey.",
+            "type": "string"
+          },
+          "reason": {
+            "default": null,
+            "description": "Offer, Rejected, NoReply or Withdrew. Default NoReply.",
+            "enum": [
+              "Offer",
+              "Rejected",
+              "NoReply",
+              "Withdrew",
+              null
+            ],
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "applicationId"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "pitchit_reopen_journey_application",
+      "description": "Reopens one ended My Journey entry by removing the candidate's own ending, as the My Journey screen does. Reopening an active entry changes nothing and returns it. An application PitchIt itself closed cannot be reopened here.",
+      "inputSchema": {
+        "properties": {
+          "applicationId": {
+            "description": "The entry's applicationId from pitchit_list_my_journey.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "applicationId"
+        ],
+        "type": "object"
+      }
+    },
+    {
+      "name": "pitchit_withdraw_application",
+      "description": "Withdraws an application PitchIt has not sent yet, the same as Withdraw in the app: it stops the application before it reaches the employer, the candidate's PitchIt page link stops working, and PitchIt deletes its copy of the CV. Ask the candidate and wait for their yes before calling it. Takes a via_pitchit applicationId from pitchit_list_my_journey. The job stays in My Journey, ended with reason Withdrew. Calling it again on one already withdrawn changes nothing and returns that entry with withdrawn false. Once PitchIt has sent the application it cannot be withdrawn: record it with pitchit_end_journey_application, reason Withdrew.",
+      "inputSchema": {
+        "properties": {
+          "applicationId": {
+            "description": "The entry's applicationId from pitchit_list_my_journey, such as p123.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "applicationId"
+        ],
+        "type": "object"
+      }
+    }
+  ]
+}

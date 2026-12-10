@@ -1,0 +1,26 @@
+{
+  "about": "The 25 jobs, with job 1 already applied to through PitchIt a week ago and still at Sent.",
+  "base": "full-25-jobs",
+  "journey": [
+    {
+      "applicationId": "p1",
+      "kind": "via_pitchit",
+      "jobId": "External-1",
+      "company": "Wix",
+      "role": "Backend Team Lead",
+      "link": "https://pitchit.co.il/app/jobs/external/1",
+      "appliedAt": "2026-12-02",
+      "status": "active",
+      "stage": "Sent",
+      "stages": [
+        {
+          "stage": "Sent",
+          "date": "2026-12-02"
+        }
+      ],
+      "endReason": null,
+      "notes": [],
+      "sent": true
+    }
+  ]
+}
