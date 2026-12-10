@@ -216,10 +216,11 @@ test('an upload puts the CV and the fixture\'s profileAfterUpload on the profile
   assert.equal(mock.loadState(fixture('cv-upload'), stateFile).profile.latestCv.fileName, 'example-cv.pdf');
 });
 
-test('multipartFileName reads the file name curl -F sends', () => {
-  const body = Buffer.from('--x\r\nContent-Disposition: form-data; name="file"; filename="example-cv.pdf"\r\nContent-Type: application/pdf\r\n\r\n%PDF-1.4\r\n--x--\r\n');
-  assert.equal(mock.multipartFileName(body), 'example-cv.pdf');
-  assert.equal(mock.multipartFileName(Buffer.from('name=x')), null);
+test('multipartFile reads the file name curl -F sends, in UTF-8, and the file\'s own size', () => {
+  // curl sends the file name as raw UTF-8 bytes.
+  const body = Buffer.concat([Buffer.from('--x\r\nContent-Disposition: form-data; name="file"; filename="קורות-חיים.pdf"\r\nContent-Type: application/pdf\r\n\r\n', 'utf8'), Buffer.from('%PDF-1.4'), Buffer.from('\r\n--x--\r\n')]);
+  assert.deepEqual(mock.multipartFile(body, 'x'), { fileName: 'קורות-חיים.pdf', size: 8 });
+  assert.equal(mock.multipartFile(Buffer.from('name=x'), 'x'), null);
 });
 
 test('the stdio server serves a real upload address on 127.0.0.1 that changes the saved profile', async () => {

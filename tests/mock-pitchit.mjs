@@ -222,9 +222,16 @@ export function acceptUpload(state, token, { fileName, size }, now = Date.now())
   return out;
 }
 
-// The file name in a multipart/form-data body, from its "file" part.
-export function multipartFileName(body) {
-  return body.toString('latin1').match(/content-disposition:\s*form-data;[^\r\n]*name="file";[^\r\n]*filename="([^"]*)"/i)?.[1] ?? null;
+// The "file" part of a multipart/form-data body: its file name (UTF-8, as curl sends it) and its own size,
+// without the multipart framing. Returns null when there is no such part.
+export function multipartFile(body, boundary) {
+  // latin1 keeps one character per byte, so indexes in the text are byte offsets.
+  const text = body.toString('latin1');
+  const m = /content-disposition:\s*form-data;[^\r\n]*name="file";[^\r\n]*filename="([^"]*)"/i.exec(text);
+  if (!m) return null;
+  const start = text.indexOf('\r\n\r\n', m.index) + 4;
+  const end = boundary ? text.indexOf(`\r\n--${boundary}`, start) : -1;
+  return { fileName: Buffer.from(m[1], 'latin1').toString('utf8'), size: (end >= 0 ? end : body.length) - start };
 }
 
 // The upload addresses: POST /cv-upload/<token> with a multipart "file" part, as curl -F sends it.
@@ -234,12 +241,16 @@ export function uploadServer(state, onChange) {
     const m = req.url.match(/^\/cv-upload\/([\w-]+)$/);
     if (req.method !== 'POST' || !m) { send(404, { error: 'Not found.' }); return; }
     const chunks = [];
-    let size = 0;
-    req.on('data', d => { size += d.length; if (size <= UPLOAD_MAX_BYTES + 64 * 1024) chunks.push(d); });
+    let total = 0;
+    const cap = UPLOAD_MAX_BYTES + 64 * 1024;
+    req.on('data', d => { total += d.length; if (total <= cap) chunks.push(d); });
     req.on('end', () => {
-      const fileName = multipartFileName(Buffer.concat(chunks));
-      if (!fileName) { send(400, { error: 'Send the file as a multipart "file" field.' }); return; }
-      const out = acceptUpload(state, m[1], { fileName, size });
+      const ct = req.headers['content-type'] ?? '';
+      const boundary = ct.match(/boundary=(?:"([^"]+)"|([^;\s]+))/i)?.slice(1).find(Boolean);
+      const file = multipartFile(Buffer.concat(chunks), boundary);
+      if (!file) { send(400, { error: 'Send the file as a multipart "file" field.' }); return; }
+      // A body past the cap was not kept whole: its whole size stands for the file's, which is over the limit either way.
+      const out = acceptUpload(state, m[1], { fileName: file.fileName, size: total > cap ? total : file.size });
       onChange();
       send(out.error ? 400 : 200, out.error ? { error: out.error } : out.result);
     });
@@ -291,7 +302,11 @@ export function serve(fixtureFile, stateFile, input = process.stdin, output = pr
   const save = () => saveState(stateFile, state);
   // Lines wait until the upload server listens, so an upload address always names its port.
   const server = uploadServer(state, save);
-  const listening = new Promise(resolve => server.listen(0, '127.0.0.1', () => { state.uploadBase = `http://127.0.0.1:${server.address().port}`; resolve(); }));
+  const listening = new Promise(resolve => {
+    // Without a port the PitchIt tools still answer; only uploads fail.
+    server.on('error', e => { process.stderr.write(`the mock's CV upload server could not start: ${e.message}\n`); resolve(); });
+    server.listen(0, '127.0.0.1', () => { state.uploadBase = `http://127.0.0.1:${server.address().port}`; resolve(); });
+  });
   server.unref();
   const rl = readline.createInterface({ input });
   let queue = listening;

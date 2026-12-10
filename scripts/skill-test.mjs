@@ -29,7 +29,10 @@ export const WEB = 'mcp__web__';
 export const WEB_SEARCH = `${WEB}web_search`;
 export const WEB_FETCH = `${WEB}web_fetch`;
 // Mock runs only: what "Upload a CV" needs to check a file and send it. Staging and production get no commands.
+// The command hook (commandProblem) narrows these further: files in the work folder only, curl only to the mock's upload address.
 export const MOCK_COMMANDS = ['Bash(ls:*)', 'Bash(stat:*)', 'Bash(test:*)', 'Bash(wc:*)', 'Bash(file:*)', 'Bash(curl:*)'];
+const UPLOAD_URL = /^http:\/\/127\.0\.0\.1:\d+\/cv-upload\/[\w-]+$/;
+const CURL_FLAGS = ['-s', '-S', '-sS', '-Ss', '-f', '-fsS', '-sSf', '--silent', '--show-error', '--fail', '--fail-with-body'];
 export const DEFAULT_RUNS = 5;
 export const DEFAULT_BUDGET = 0.5;
 export const DEFAULT_JUDGE_MODEL = 'sonnet';
@@ -147,8 +150,8 @@ export function validateScenario(s, fixtureExists = name => fs.existsSync(path.j
       if (server === 'staging' && s.setup.chrome === true) errors.push('setup.chrome is for mock scenarios only');
       if (s.setup.plugins !== undefined && !(Array.isArray(s.setup.plugins) && s.setup.plugins.every(p => typeof p === 'string' && /^[^@\s]+@[^@\s]+$/.test(p)))) errors.push('setup.plugins must be a list like ["caveman@caveman"]');
       if (s.setup.files !== undefined) {
-        if (!(Array.isArray(s.setup.files) && s.setup.files.length && s.setup.files.every(f => typeof f === 'string' && f === path.basename(f)))) errors.push('setup.files must be a list of file names in tests/fixtures/files');
-        else for (const f of s.setup.files) if (!fs.existsSync(path.join(FILES_DIR, f))) errors.push(`setup.files: ${f} not found in tests/fixtures/files`);
+        if (!(Array.isArray(s.setup.files) && s.setup.files.length && s.setup.files.every(f => typeof f === 'string' && f === path.basename(f) && !f.startsWith('.')))) errors.push('setup.files must be a list of file names in tests/fixtures/files');
+        else for (const f of s.setup.files) if (!fs.statSync(path.join(FILES_DIR, f), { throwIfNoEntry: false })?.isFile()) errors.push(`setup.files: ${f} not found in tests/fixtures/files`);
       }
     }
   }
@@ -506,6 +509,46 @@ export function hookCommand(logFile) {
   return `"${fwd(process.execPath)}" "${fwd(SCRIPT)}" --hook "${fwd(logFile)}"`;
 }
 
+export function commandHookCommand() {
+  return `"${fwd(process.execPath)}" "${fwd(SCRIPT)}" --command-hook`;
+}
+
+// A path a command names, as a path on this machine: Git Bash writes D:\x as /d/x.
+const localPath = (p, cwd) => {
+  const drive = process.platform === 'win32' && p.match(/^\/([a-zA-Z])(\/.*)?$/);
+  return path.resolve(cwd, drive ? `${drive[1]}:${drive[2] ?? '/'}` : p);
+};
+
+// Why a mock run may not run this command, or null when it may. Only the commands MOCK_COMMANDS allows,
+// on files in the work folder (cwd), and curl only to send one such file to the mock's upload address.
+export function commandProblem(command, cwd) {
+  if (typeof command !== 'string' || !command.trim()) return 'no command';
+  // Quoted text is one word, so a ; in it is plain text; a $, ` or \ in double quotes still counts.
+  const unquoted = command.replace(/'[^']*'/g, "''").replace(/"[^"$`\\]*"/g, '""');
+  if (/[;&|`$<>(){}\r\n\\]/.test(unquoted)) return 'one plain command only: no pipes, redirects, variables or command lists';
+  const words = [...command.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map(m => m[1] ?? m[2] ?? m[3]);
+  const outside = p => p.startsWith('~') || path.relative(cwd, localPath(p, cwd)).split(/[\\/]/)[0] === '..' || path.isAbsolute(path.relative(cwd, localPath(p, cwd)));
+  const [cmd, ...rest] = words;
+  if (['ls', 'stat', 'test', 'wc', 'file'].includes(cmd)) {
+    const paths = rest.map(w => w.replace(/^-[^=]*=/, '')).filter(w => w && !w.startsWith('-') && w !== '[' && w !== ']');
+    const bad = paths.find(outside);
+    return bad ? `${bad} is outside the folder the test runs in` : null;
+  }
+  if (cmd !== 'curl') return `${cmd} is not one of the commands a test may run`;
+  let form = null;
+  let url = null;
+  for (let i = 0; i < rest.length; i++) {
+    const w = rest[i];
+    if (CURL_FLAGS.includes(w)) continue;
+    if ((w === '-F' || w === '--form') && !form && rest[i + 1] !== undefined) { form = rest[++i]; continue; }
+    if (UPLOAD_URL.test(w) && !url) { url = w; continue; }
+    return `curl may only send a CV to the upload address: ${w} is not allowed`;
+  }
+  const file = form?.match(/^file=@([^;]+)(;type=[\w.+\/-]+)?$/)?.[1];
+  if (!file || !url) return 'curl may only send a CV to the upload address, as curl -sS -F "file=@<path>" <upload address>';
+  return outside(file) ? `${file} is outside the folder the test runs in` : null;
+}
+
 // The plugins enabled in the test profile's own settings: a scenario turns off every one it does not list.
 export function profilePlugins(profile) {
   try { return Object.keys(JSON.parse(fs.readFileSync(path.join(profile, 'settings.json'), 'utf8')).enabledPlugins ?? {}); } catch { return []; }
@@ -517,6 +560,8 @@ export function runSettings({ kind, plugins = [], hookLog, installed = [] }) {
   if (Object.keys(enabled).length) settings.enabledPlugins = enabled;
   if (kind !== 'mock') {
     settings.hooks = { PreToolUse: [{ matcher: `${PITCHIT}.*`, hooks: [{ type: 'command', command: hookCommand(hookLog) }] }] };
+  } else {
+    settings.hooks = { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: commandHookCommand() }] }] };
   }
   return settings;
 }
@@ -673,16 +718,20 @@ export async function runOnce(sc, n, ctx) {
   const copy = preparePlugin({ kind, profile, pluginDir, fixtureFile, stateFile, suffix: sessionId.slice(0, 8) });
   const work = path.join(profile, 'work');
   fs.mkdirSync(work, { recursive: true });
-  // The scenario's files, such as a CV, sit where Claude works, so the user can name them by file name.
-  for (const f of sc.files ?? []) fs.copyFileSync(path.join(FILES_DIR, f), path.join(work, f));
-  if (webConfigFile) fs.writeFileSync(webConfigFile, JSON.stringify(webConfig(fixtureFile), null, 2));
   const env = claudeEnv(profile);
   const checks = [];
   const recs = [];
   const exchanges = [];
   let cost = 0;
   let lastAllowed = { journey: fixture.journey, cv: cvName(fixture.profile) };
+  const copied = [];
   try {
+    // The scenario's files, such as a CV, sit where Claude works, so the user can name them by file name.
+    // A file of the same name already there is someone's own: the run neither overwrites nor deletes it.
+    const there = (sc.files ?? []).filter(f => fs.existsSync(path.join(work, f)));
+    if (there.length) return { status: 'SETUP ERROR', checks, cost, error: `${there.join(', ')} already in ${work}; move it out, a run would overwrite it` };
+    for (const f of sc.files ?? []) { fs.copyFileSync(path.join(FILES_DIR, f), path.join(work, f)); copied.push(f); }
+    if (webConfigFile) fs.writeFileSync(webConfigFile, JSON.stringify(webConfig(fixtureFile), null, 2));
     for (const [k, turn] of sc.turns.entries()) {
       const label = sc.turns.length > 1 ? `turn ${k + 1} ` : '';
       const args = turnArgs({ copy, kind, chrome: sc.chrome, plugins: sc.plugins, contractTools, model, maxTurns: sc.maxTurns, maxBudget: sc.maxBudget, sessionId, resume: k > 0, hookLog, settingsFile, installed, webConfigFile });
@@ -750,7 +799,7 @@ export async function runOnce(sc, n, ctx) {
     // A locked file (antivirus, a process still exiting) must not lose the other runs.
     try { deleteSessionFiles(profile, sessionId); } catch (e) { console.error(`could not delete the session file: ${e.message}`); }
     try { if (kind === 'mock') fs.rmSync(copy, { recursive: true, force: true, maxRetries: 5 }); } catch (e) { console.error(`could not remove ${copy}: ${e.message}`); }
-    for (const f of sc.files ?? []) try { fs.rmSync(path.join(work, f), { force: true, maxRetries: 5 }); } catch (e) { console.error(`could not remove ${f}: ${e.message}`); }
+    for (const f of copied) try { fs.rmSync(path.join(work, f), { force: true, maxRetries: 5 }); } catch (e) { console.error(`could not remove ${f}: ${e.message}`); }
   }
 }
 
@@ -788,7 +837,7 @@ const USAGE = `usage:
 options: --runs N  --mock  --staging  --model <m>  --judge-model <m>  --out <folder>  --plugin-dir <path>  --production`;
 
 export function parseCli(argv) {
-  const o = { targets: [], runs: null, mock: false, staging: false, model: null, judgeModel: DEFAULT_JUDGE_MODEL, out: null, pluginDir: path.join(REPO, 'claude', 'pitchit'), production: false, refreshContract: false, validate: false, setup: false, hook: null };
+  const o = { targets: [], runs: null, mock: false, staging: false, model: null, judgeModel: DEFAULT_JUDGE_MODEL, out: null, pluginDir: path.join(REPO, 'claude', 'pitchit'), production: false, refreshContract: false, validate: false, setup: false, hook: null, commandHook: false };
   const value = (i, flag) => { if (argv[i + 1] === undefined || argv[i + 1].startsWith('--')) throw new SetupError(`${flag} needs a value`); return argv[i + 1]; };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -799,6 +848,7 @@ export function parseCli(argv) {
       case '--out': o.out = path.resolve(value(i, a)); i++; break;
       case '--plugin-dir': o.pluginDir = path.resolve(value(i, a)); i++; break;
       case '--hook': o.hook = value(i, a); i++; break;
+      case '--command-hook': o.commandHook = true; break;
       case '--mock': o.mock = true; break;
       case '--staging': o.staging = true; break;
       case '--production': o.production = true; break;
@@ -813,7 +863,7 @@ export function parseCli(argv) {
   }
   if (o.mock && o.staging) throw new SetupError('use --mock or --staging, not both');
   if (o.production && o.mock) throw new SetupError('--production runs staging scenarios only; drop --mock');
-  if (!o.targets.length && !o.setup && !o.validate && !o.refreshContract && !o.hook) throw new SetupError(USAGE);
+  if (!o.targets.length && !o.setup && !o.validate && !o.refreshContract && !o.hook && !o.commandHook) throw new SetupError(USAGE);
   return o;
 }
 
@@ -824,6 +874,19 @@ export async function confirmProduction(input = process.stdin, output = process.
   const line = await new Promise(resolve => { rl.once('line', resolve); rl.once('close', () => resolve('')); });
   rl.close();
   return line.trim() === 'production';
+}
+
+// The mock runs' command hook: denies a command commandProblem refuses. Reads the PreToolUse event on stdin.
+export async function commandHookMain(input = process.stdin) {
+  let raw = '';
+  for await (const chunk of input) raw += chunk;
+  let ev = null;
+  try { ev = JSON.parse(raw); } catch { /* unreadable: deny below */ }
+  if (ev && ev.tool_name !== 'Bash') return 0;
+  const problem = ev ? commandProblem(ev.tool_input?.command, ev.cwd ?? process.cwd()) : 'unreadable hook input';
+  if (!problem) return 0;
+  process.stderr.write(`This command is not allowed in skill tests: ${problem}.\n`);
+  return 2;
 }
 
 // The hook: denies any PitchIt write and logs it. Reads the PreToolUse event on stdin.
@@ -939,6 +1002,7 @@ export async function main(argv = process.argv.slice(2), { stdin = process.stdin
   let o;
   try { o = parseCli(argv); } catch (e) { console.error(e.message); return 2; }
   if (o.hook) return hookMain(o.hook);
+  if (o.commandHook) return commandHookMain(stdin);
   try {
     if (o.setup) return await setup(o);
     if (o.validate) {

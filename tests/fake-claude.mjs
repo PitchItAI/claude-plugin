@@ -65,7 +65,9 @@ const mock = server.type === 'stdio' ? await import(pathToFileURL(server.args[0]
 // --settings takes a file path or JSON, as Claude Code does.
 const settingsArg = opt('--settings');
 const settings = !settingsArg ? {} : JSON.parse(settingsArg.trim().startsWith('{') ? settingsArg : fs.readFileSync(settingsArg, 'utf8'));
-const hook = settings.hooks?.PreToolUse?.[0]?.hooks?.[0]?.command;
+const hookFor = matcher => settings.hooks?.PreToolUse?.find(h => h.matcher === matcher)?.hooks?.[0]?.command;
+const hook = settings.hooks?.PreToolUse?.find(h => h.matcher !== 'Bash')?.hooks?.[0]?.command;
+const commandHook = hookFor('Bash');
 const denials = [];
 
 out({ type: 'user', message: { role: 'user', content: [{ type: 'text', text: 'Base directory for this skill: find-jobs\n# Jobs for me' }] } });
@@ -76,8 +78,13 @@ for (const [i, step] of (plan.calls ?? []).entries()) {
   const name = call.name.startsWith('pitchit_') ? PITCHIT + call.name : call.name;
   out({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name, input: call.input ?? {} }] } });
   let text = 'ok';
-  const upload = name === 'Bash' && mock ? String(call.input?.command ?? '').match(/curl\b.*-F\s+"?file=@([^"\s]+)"?\s+(\S+cv-upload\/([\w-]+))/) : null;
-  if (upload) {
+  // Commands go through the command hook first, as Claude Code would run it.
+  const refused = name === 'Bash' && commandHook ? spawnSync(commandHook, { shell: true, input: JSON.stringify({ tool_name: 'Bash', tool_use_id: id, tool_input: call.input ?? {}, cwd: process.cwd() }) }) : null;
+  const upload = refused?.status === 2 ? null : name === 'Bash' && mock ? String(call.input?.command ?? '').match(/curl\b.*-F\s+"?file=@([^"\s]+)"?\s+(\S+cv-upload\/([\w-]+))/) : null;
+  if (refused?.status === 2) {
+    denials.push({ tool_name: name, tool_use_id: id, tool_input: call.input ?? {} });
+    text = String(refused.stderr).trim();
+  } else if (upload) {
     const [fixture, stateFile] = server.args.slice(1);
     const state = mock.loadState(fixture, stateFile);
     const local = path.resolve(upload[1]);

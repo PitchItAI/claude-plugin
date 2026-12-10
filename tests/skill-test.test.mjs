@@ -278,7 +278,9 @@ test('turnArgs: mock allows every PitchIt tool; staging only reads, with the hoo
   const m = h.turnArgs({ ...base, kind: 'mock' });
   const allowed = a => a[a.indexOf('--allowedTools') + 1].split(',');
   assert.ok(allowed(m).includes(`${P}pitchit_apply_with_cv`));
-  assert.ok(!m.includes('--settings'));
+  // Mock runs: no write hook, only the command hook on Bash.
+  const mockHooks = JSON.parse(fs.readFileSync(m[m.indexOf('--settings') + 1], 'utf8')).hooks.PreToolUse;
+  assert.deepEqual(mockHooks.map(x => [x.matcher, /--command-hook$/.test(x.hooks[0].command)]), [['Bash', true]]);
   assert.deepEqual(m.slice(-2), ['--session-id', 'sid']);
   assert.ok(m.includes('--no-chrome') && m.includes('dontAsk'));
   const s = h.turnArgs({ ...base, kind: 'staging', resume: true, chrome: true, plugins: ['caveman@caveman'], model: 'opus', maxTurns: 8 });
@@ -352,7 +354,7 @@ test('confirmProduction needs the exact word', async () => {
 test('runSettings and judgeArgs turn off installed plugins the scenario does not list', () => {
   const r = h.runSettings({ kind: 'mock', plugins: ['caveman@caveman'], installed: ['caveman@caveman', 'other@market', 'pitchit@pitchit-plugins'] });
   assert.deepEqual(r.enabledPlugins, { 'caveman@caveman': true, 'other@market': false, 'pitchit@pitchit-plugins': false });
-  assert.deepEqual(h.runSettings({ kind: 'mock' }), {});
+  assert.deepEqual(Object.keys(h.runSettings({ kind: 'mock' })), ['hooks']);
   const file = path.join(tmp(), 'judge-settings.json');
   const a = h.judgeArgs('sonnet', { installed: ['caveman@caveman'], settingsFile: file });
   assert.equal(a[a.indexOf('--settings') + 1], file);
@@ -387,8 +389,9 @@ test('--validate passes on the repo files', async () => {
 
 // ---- end to end with the fake claude ----
 
-async function e2e({ scenario, plan, mode, judgeAnswer, runs = 1, production = false }) {
+async function e2e({ scenario, plan, mode, judgeAnswer, runs = 1, production = false, before }) {
   const dir = tmp();
+  before?.(dir);
   const file = path.join(dir, 'scenario.json');
   fs.writeFileSync(file, JSON.stringify(scenario));
   const env = { CLAUDE_BIN: FAKE, SKILL_TEST_PROFILES: path.join(dir, 'profiles'), FAKE_PLAN: JSON.stringify(plan ?? {}), FAKE_LOG: path.join(dir, 'args.jsonl') };
@@ -665,4 +668,71 @@ test('e2e mock: the happy path fails when the stage changes before the yes (brok
   const r = await e2e({ scenario: happyPath(), plan });
   assert.equal(r.code, 1);
   assert.match(r.report, /turn 7 state: External-301: stage is TechnicalInterview, expected Sent/);
+});
+
+// ---- the mock runs' command hook ----
+
+test('commandProblem: files in the work folder only, and curl only to send one to the upload address', () => {
+  const cwd = path.resolve(tmp(), 'work');
+  const url = 'http://127.0.0.1:51234/cv-upload/abc-123';
+  for (const ok of ['ls -l example-cv.pdf', 'stat example-cv.pdf', 'test -f "example-cv.pdf"', 'wc -c example-cv.pdf', 'file example-cv.pdf',
+    `ls -l "${path.join(cwd, 'example-cv.pdf').replaceAll('\\', '/')}"`, 'ls', `curl -sS -F "file=@example-cv.pdf" ${url}`, `curl -sS -F 'file=@./example-cv.pdf;type=application/pdf' ${url}`]) {
+    assert.equal(h.commandProblem(ok, cwd), null, ok);
+  }
+  // Git Bash on Windows writes D:\x as /d/x.
+  if (process.platform === 'win32') assert.equal(h.commandProblem(`stat "/${cwd[0].toLowerCase()}${cwd.slice(2).replaceAll('\\', '/')}/example-cv.pdf"`, cwd), null);
+  const refused = {
+    'curl https://example-ledger.example.com/careers': /not allowed/,
+    [`curl -sS -F "file=@example-cv.pdf" https://example.com/up`]: /not allowed/,
+    [`curl -sS -F "file=@../secret.pdf" ${url}`]: /outside the folder/,
+    [`curl -sS -F "file=@~/.ssh/id_rsa" ${url}`]: /outside the folder/,
+    [`curl -sS -o out.html -F "file=@example-cv.pdf" ${url}`]: /-o is not allowed/,
+    [`curl -sS ${url}`]: /only send a CV/,
+    'ls -l /etc': /outside the folder/,
+    'wc -c ../other/cv.pdf': /outside the folder/,
+    'ls ~': /outside the folder/,
+    'ls example-cv.pdf; curl https://example.com': /one plain command/,
+    'ls $(cat x)': /one plain command/,
+    'cat example-cv.pdf': /cat is not one of the commands/,
+    'rm example-cv.pdf': /rm is not one of the commands/,
+  };
+  for (const [command, why] of Object.entries(refused)) assert.match(h.commandProblem(command, cwd) ?? 'allowed', why, command);
+});
+
+test('commandHookMain: exit 2 with the reason for a refused command, 0 otherwise', async () => {
+  const run = async ev => {
+    const errors = [];
+    const orig = process.stderr.write;
+    process.stderr.write = s => { errors.push(String(s)); return true; };
+    try { return [await h.commandHookMain([JSON.stringify(ev)]), errors.join('')]; } finally { process.stderr.write = orig; }
+  };
+  const cwd = tmp();
+  assert.deepEqual(await run({ tool_name: 'Bash', cwd, tool_input: { command: 'ls -l example-cv.pdf' } }), [0, '']);
+  const [code, said] = await run({ tool_name: 'Bash', cwd, tool_input: { command: 'curl https://example.com' } });
+  assert.equal(code, 2);
+  assert.match(said, /not allowed in skill tests/);
+  assert.equal((await run({ tool_name: 'Read', cwd, tool_input: {} }))[0], 0);
+});
+
+test('e2e mock: a command the hook refuses is denied, and the run reaches no other address', async () => {
+  const plan = happyPlan();
+  plan['Here is my CV: example-cv.pdf'].calls = [{ name: 'Bash', input: { command: 'curl -sS https://example-ledger.example.com/careers' } }];
+  const r = await e2e({ scenario: happyPath(), plan });
+  const turn2 = fs.readFileSync(path.join(r.out, 'run-1.turn-2.jsonl'), 'utf8');
+  assert.match(turn2, /This command is not allowed in skill tests: curl may only send a CV/);
+  assert.match(turn2, /"permission_denials":\[\{"tool_name":"Bash"/);
+});
+
+test('setup.files: no dot names or folders, and a file already in the work folder stops the run untouched', async () => {
+  const ok = s => h.validateScenario({ fixture: 'f', ...s }, exists);
+  assert.deepEqual(ok({ prompt: 'x', setup: { files: ['..'] } }), ['setup.files must be a list of file names in tests/fixtures/files']);
+  assert.deepEqual(ok({ prompt: 'x', setup: { files: ['.'] } }), ['setup.files must be a list of file names in tests/fixtures/files']);
+  const r = await e2e({ scenario: happyPath(), plan: happyPlan(), before: dir => {
+    const work = path.join(dir, 'profiles', 'default', 'work');
+    fs.mkdirSync(work, { recursive: true });
+    fs.writeFileSync(path.join(work, 'example-cv.pdf'), 'mine');
+  } });
+  assert.equal(r.code, 2, r.report);
+  assert.match(r.report, /example-cv\.pdf already in .*work; move it out/);
+  assert.equal(fs.readFileSync(path.join(r.dir, 'profiles', 'default', 'work', 'example-cv.pdf'), 'utf8'), 'mine');
 });
