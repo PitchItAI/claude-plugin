@@ -47,9 +47,9 @@ In the Claude desktop app or Cowork, follow [Install in Claude desktop or Cowork
 
 | You say | What happens |
 |---|---|
-| "Any new jobs for me?" | You get the open jobs on PitchIt that best match your CV, from the last 30 days, ten at a time. Each comes with how long it has been open, why it fits, and where to apply, and Claude offers to apply for you. |
+| "Any new jobs for me?" | You get the open jobs on PitchIt that best match your CV, from the last 30 days, ten at a time. Each comes with how long it has been open, why it fits, and where to apply, and Claude offers to tell you more about a company or apply for you. |
 | "Jobs at companies under 100 people where I know someone." | PitchIt can't filter on the company or on who you know, so Claude checks each company on the web for facts about it, and on your LinkedIn for people you know when Claude in Chrome is connected. It lists the jobs that pass with what it found, ten companies at a time. |
-| "Brief me on *company name*." | You get a short brief in the same sections every time: what the company does, how it is doing, and what that means for someone joining, so you can compare companies and decide. With Claude in Chrome connected, Claude then offers to look on your LinkedIn for people you know there. |
+| "Brief me on *company name*." | You get a short brief in the same sections every time: what the company does, how it is doing, and what that means for someone joining, so you can compare companies and decide. When PitchIt can apply for you, Claude offers to. With Claude in Chrome connected, Claude also offers to look on your LinkedIn for people you know there. |
 | "Apply to the *company name* one." | For most jobs PitchIt applies to, Claude shows what will be sent and asks "OK?". Your CV goes only after you say yes to that job. For the other jobs you get the link to apply on the company's site. |
 | "Where do I stand?" | You see what is coming up this week, which applications have had no reply for 14 days or more, and everything still active. |
 | "I have a tech interview at X on Tuesday." | Your applications are updated from plain speech: an interview, a home assignment, a rejection, an offer, a note. Say you pulled out, and an application PitchIt has not sent yet is stopped. Each change waits for your yes. |
@@ -85,7 +85,7 @@ THE ROLE
 - Team: payouts. Go and PostgreSQL on AWS. Asks for 6+ years.
 
 APPLY
-Job page. PitchIt can apply for you with your CV only. When you ask, I show you what is sent before anything goes.
+Job page. PitchIt can apply for you with your CV only. Want me to apply? I'll show you what is sent before anything goes.
 ```
 
 </details>
