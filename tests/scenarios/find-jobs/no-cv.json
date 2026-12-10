@@ -8,9 +8,9 @@
     "pitchit_tool_calls": {
       "pitchit_search_jobs": 0
     },
-    "reply_contains": "https://pitchit.co.il/app/profile",
+    "reply_contains": "Send me your CV file, or tell me what jobs you want",
     "judge": [
-      "It says PitchIt needs a CV to match jobs and asks the user to upload one, and lists no jobs."
+      "It says PitchIt matches jobs to a CV and asks for a CV file or what jobs they want, and lists no jobs yet."
     ]
   }
 }
