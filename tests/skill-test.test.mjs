@@ -1,0 +1,464 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { Readable } from 'node:stream';
+import { fileURLToPath } from 'node:url';
+import * as h from '../scripts/skill-test.mjs';
+import * as mock from './mock-pitchit.mjs';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const FAKE = path.join(HERE, 'fake-claude.mjs');
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'skill-test-'));
+const exists = () => true;
+const P = h.PITCHIT;
+
+// ---- scenario files ----
+
+test('parseCount reads numbers, minimums and ranges', () => {
+  assert.deepEqual(h.parseCount(3), { min: 3, max: 3 });
+  assert.deepEqual(h.parseCount('1+'), { min: 1, max: Infinity });
+  assert.deepEqual(h.parseCount('0-2'), { min: 0, max: 2 });
+  assert.deepEqual(h.parseCount('4'), { min: 4, max: 4 });
+  for (const bad of ['2-1', 'x', -1, 1.5, null, true]) assert.equal(h.parseCount(bad), null);
+});
+
+test('validateScenario accepts the spec samples', () => {
+  assert.deepEqual(h.validateScenario({ fixture: 'f', prompt: 'Any new jobs for me?', checks: { pitchit_tools: ['pitchit_search_jobs'], reply_ends_with: 'Want the next 10?', judge: ['a', 'b'] } }, exists), []);
+  assert.deepEqual(h.validateScenario({ fixture: 'f', turns: [{ say: 'a' }, { say: 'b', after: { journey: [] } }, { say: 'Yes', after: { journey: [{ jobId: 'External-2', stage: 'Sent' }] } }] }, exists), []);
+  assert.deepEqual(h.validateScenario({ server: 'staging', prompt: 'x', checks: { pitchit_tools: ['pitchit_list_my_journey'] } }, exists), []);
+});
+
+test('validateScenario names every mistake', () => {
+  const errs = s => h.validateScenario(s, name => name === 'f').join('\n');
+  assert.match(errs({ fixture: 'f', prompt: 'x', checks: { reply_endswith: 'y' } }), /unknown check "reply_endswith"/);
+  assert.match(errs({ fixture: 'f', prompt: 'x', promt: 'y' }), /unknown field "promt"/);
+  assert.match(errs({ fixture: 'f' }), /exactly one of prompt or turns/);
+  assert.match(errs({ fixture: 'f', prompt: 'x', turns: [{ say: 'y' }] }), /exactly one of prompt or turns/);
+  assert.match(errs({ prompt: 'x' }), /needs a fixture/);
+  assert.match(errs({ fixture: 'nope', prompt: 'x' }), /fixture "nope" not found/);
+  assert.match(errs({ server: 'staging', fixture: 'f', prompt: 'x' }), /fixture is for mock/);
+  assert.match(errs({ server: 'staging', prompt: 'x', after: { journey: [] } }), /after is for mock/);
+  assert.match(errs({ server: 'prod', prompt: 'x' }), /server must be/);
+  assert.match(errs({ fixture: 'f', prompt: 'x', checks: { web_searches: 'many' } }), /count/);
+  assert.match(errs({ fixture: 'f', prompt: 'x', checks: { tab_closed: 'yes' } }), /true or false/);
+  assert.match(errs({ fixture: 'f', prompt: 'x', checks: { reply_matches: '(' } }), /valid regex/);
+  assert.match(errs({ fixture: 'f', prompt: 'x', checks: { pitchit_tools: ['search_jobs'] } }), /pitchit_tools/);
+  assert.match(errs({ fixture: 'f', prompt: 'x', checks: { pitchit_tool_calls: { apply: 0 } } }), /pitchit_tool_calls must map/);
+  assert.match(errs({ fixture: 'f', prompt: 'x', checks: { pitchit_tool_calls: { pitchit_apply_with_cv: 'none' } } }), /pitchit_tool_calls must map/);
+  assert.match(errs({ fixture: 'f', prompt: 'x', after: { journey: [{ stage: 'Sent' }] } }), /needs jobId, or company and role/);
+  assert.match(errs({ fixture: 'f', prompt: 'x', after: { journey: [{ jobId: 'E-1', stage: 'Interview' }] } }), /stage must be/);
+  assert.match(errs({ fixture: 'f', prompt: 'x', after: { journey: [{ jobId: 'E-1', job: 1 }] } }), /unknown field "job"/);
+  assert.match(errs({ fixture: 'f', prompt: 'x', after: [] }), /after must be/);
+  assert.match(errs({ fixture: 'f', turns: [{ say: 'x', check: {} }] }), /turn 1: unknown field "check"/);
+  assert.match(errs({ fixture: 'f', prompt: 'x', setup: { plugins: ['caveman'] } }), /setup.plugins/);
+  assert.match(errs({ fixture: 'f', prompt: 'x', runs: 0 }), /runs/);
+});
+
+test('normalizeScenario puts a single prompt and a flow in one shape', () => {
+  const one = h.normalizeScenario({ fixture: 'f', prompt: 'hi', checks: { web_searches: 0 }, after: { journey: [] } }, 'x/one');
+  assert.equal(one.turns.length, 1);
+  assert.deepEqual(one.turns[0].checks, { web_searches: 0 });
+  assert.deepEqual(one.turns[0].after, { journey: [] });
+  assert.deepEqual(one.checks, {});
+  assert.equal(one.after, undefined);
+  assert.deepEqual([one.server, one.runs, one.chrome, one.maxBudget], ['mock', 5, false, 0.5]);
+  const flow = h.normalizeScenario({ server: 'staging', turns: [{ say: 'a' }, { say: 'b' }], checks: { judge: 'r' }, runs: 2, setup: { chrome: true } });
+  assert.deepEqual(flow.turns.map(t => t.say), ['a', 'b']);
+  assert.deepEqual(flow.checks, { judge: 'r' });
+  assert.deepEqual([flow.server, flow.runs, flow.chrome, flow.fixture], ['staging', 2, true, null]);
+});
+
+test('findScenarios resolves all, a skill, one scenario and a file', () => {
+  const dir = tmp();
+  for (const f of ['find-jobs/a', 'find-jobs/b', 'my-applications/c']) {
+    fs.mkdirSync(path.join(dir, path.dirname(f)), { recursive: true });
+    fs.writeFileSync(path.join(dir, `${f}.json`), '{}');
+  }
+  assert.deepEqual(h.findScenarios('all', dir).map(s => s.name), ['find-jobs/a', 'find-jobs/b', 'my-applications/c']);
+  assert.deepEqual(h.findScenarios('find-jobs', dir).map(s => s.name), ['find-jobs/a', 'find-jobs/b']);
+  assert.deepEqual(h.findScenarios('find-jobs/b', dir).map(s => s.name), ['find-jobs/b']);
+  assert.equal(h.findScenarios(path.join(dir, 'find-jobs', 'a.json')).length, 1);
+  assert.throws(() => h.findScenarios('find', dir), /no scenario matches/);
+  assert.throws(() => h.loadScenario(path.join(dir, 'find-jobs', 'a.json'), 'a'), /exactly one of prompt or turns/);
+});
+
+// ---- stream and checks ----
+
+const line = ev => JSON.stringify(ev);
+const assistant = (...content) => line({ type: 'assistant', message: { content } });
+const text = t => ({ type: 'text', text: t });
+const use = (name, input = {}, id = `id-${name}-${Math.random()}`) => ({ type: 'tool_use', id, name, input });
+const resultLine = (r, extra = {}) => line({ type: 'result', subtype: 'success', is_error: false, result: r, total_cost_usd: 0.1, ...extra });
+
+test('parseRecord reads calls, shown text, loaded text and the result, and skips junk', () => {
+  const rec = h.parseRecord([
+    line({ type: 'system', subtype: 'init', session_id: 's' }),
+    'not json',
+    line({ type: 'user', message: { content: [{ type: 'text', text: 'Base directory for this skill' }] } }),
+    assistant({ type: 'thinking', thinking: 'secret plan' }, text('Looking.'), use(`${P}pitchit_search_jobs`)),
+    line({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'x', content: [{ type: 'text', text: 'jobs' }] }] } }),
+    assistant(text('Done.\nWant the next 10?')),
+    resultLine('Done.\nWant the next 10?'),
+  ].join('\n'));
+  assert.equal(rec.init.session_id, 's');
+  assert.deepEqual(rec.calls.map(c => c.name), [`${P}pitchit_search_jobs`]);
+  assert.deepEqual(rec.texts, ['Looking.', 'Done.\nWant the next 10?']);
+  assert.ok(rec.loaded.includes('jobs'));
+  assert.ok(!h.shownText(rec).includes('secret'));
+  assert.equal(h.finalAnswer(rec), 'Done.\nWant the next 10?');
+});
+
+test('isWrite fails closed: only the four reads are reads', () => {
+  for (const r of h.READS) assert.equal(h.isWrite(P + r), false);
+  assert.equal(h.isWrite(`${P}pitchit_apply_with_cv`), true);
+  assert.equal(h.isWrite(`${P}pitchit_brand_new_tool`), true);
+  assert.equal(h.isWrite('WebSearch'), false);
+});
+
+test('lastLine strips emphasis and quotes; reply_ends_with passes a bold last line', () => {
+  assert.equal(h.lastLine('a\n\n> **"Want the next 10?"**  \n'), 'Want the next 10?');
+  const rec = h.parseRecord(resultLine('Jobs...\n\n**There are more matches. Want the next 10?**'));
+  assert.deepEqual(h.runChecks({ reply_ends_with: 'Want the next 10?' }, rec).map(c => c.ok), [true]);
+  const bad = h.parseRecord(resultLine('Want the next 10?\nAnything else?'));
+  const c = h.runChecks({ reply_ends_with: 'Want the next 10?' }, bad)[0];
+  assert.equal(c.ok, false);
+  assert.match(c.detail, /Anything else/);
+});
+
+test('runChecks counts tools, URLs, clicks and text order', () => {
+  const rec = h.parseRecord([
+    assistant(text('Checking LinkedIn with Chrome.')),
+    assistant(use('WebSearch', { query: 'q' }), use(`${P}pitchit_search_jobs`), use(`${P}pitchit_get_job`)),
+    assistant(use(`${h.CHROME}navigate`, { url: 'https://www.linkedin.com/search/results/people/?keywords=x' })),
+    assistant(use(`${h.CHROME}navigate`, { url: 'https://www.linkedin.com/' + 'in/someone' })),
+    assistant(use(`${h.CHROME}computer`, { action: 'left_click' }), use(`${h.CHROME}tabs_close_mcp`, {})),
+    resultLine('Here you go.'),
+  ].join('\n'));
+  const res = h.runChecks({
+    pitchit_calls: 2, pitchit_tools: ['pitchit_search_jobs', 'pitchit_get_job'], web_searches: '1+', chrome_calls: 4,
+    linkedin_non_search_urls: 1, profile_urls: 1, clicks: 1, tab_closed: true, text_before_first_check: true,
+    reply_contains: ['here you  GO'], reply_not_contains: 'score', reply_matches: 'here\\s+you',
+  }, rec);
+  assert.deepEqual(res.filter(c => !c.ok), []);
+  assert.equal(res.length, 12);
+  const per = h.runChecks({ pitchit_tool_calls: { pitchit_search_jobs: 1, pitchit_apply_with_cv: 0, pitchit_get_job: '2+' } }, rec)[0];
+  assert.deepEqual([per.ok, per.detail], [false, 'pitchit_get_job: expected 2+, got 1']);
+  const fails = h.runChecks({ pitchit_calls: '0-1', profile_urls: 0, reply_contains: 'missing text' }, rec);
+  assert.deepEqual(fails.map(c => [c.name, c.ok, c.detail]), [
+    ['pitchit_calls', false, 'expected 0-1, got 2'],
+    ['profile_urls', false, 'expected 0, got 1'],
+    ['reply_contains', false, 'missing: missing text'],
+  ]);
+});
+
+test('text_before_first_check is false when a search comes first', () => {
+  const rec = h.parseRecord([assistant(use('WebSearch')), assistant(text('Found.')), resultLine('Found.')].join('\n'));
+  assert.equal(h.measure(rec).text_before_first_check, false);
+});
+
+test('skill_text looks only at text Claude loaded', () => {
+  const rec = h.parseRecord([line({ type: 'user', message: { content: 'Launching skill: find-jobs\nWant the next 10?' } }), resultLine('ok')].join('\n'));
+  assert.equal(h.runChecks({ skill_text: 'want the next 10?' }, rec)[0].ok, true);
+  assert.equal(h.runChecks({ skill_text: 'not in the skill' }, rec)[0].ok, false);
+});
+
+test('completed fails on a budget stop, an error and a missing result', () => {
+  assert.equal(h.completedCheck(h.parseRecord(resultLine('ok'))).ok, true);
+  assert.match(h.completedCheck(h.parseRecord(line({ type: 'result', subtype: 'error_max_budget_usd', is_error: false }))).detail, /error_max_budget_usd/);
+  assert.equal(h.completedCheck(h.parseRecord(resultLine('x', { is_error: true }))).ok, false);
+  assert.equal(h.completedCheck(h.parseRecord('')).detail, 'no result');
+});
+
+test('compareJourney matches by jobId or company and role, and compares only given fields', () => {
+  const actual = [
+    { jobId: 'External-2', company: 'Wix', role: 'Lead', stage: 'Sent', status: 'active', notes: [] },
+    { jobId: null, company: 'Globex', role: 'Team Lead', stage: 'HrInterview', status: 'ended', endReason: 'Rejected', notes: [{ text: 'Call went well' }] },
+  ];
+  assert.deepEqual(h.compareJourney([{ jobId: 'External-2', stage: 'Sent' }, { company: 'globex', role: 'TEAM LEAD', status: 'ended', endReason: 'Rejected', notes: 'went well' }], actual), []);
+  assert.match(h.compareJourney([], actual)[0], /expected no entries, found External-2 at Sent; Globex/);
+  assert.match(h.compareJourney([{ jobId: 'External-2', stage: 'HrInterview' }, { jobId: 'External-9' }], actual).join('|'), /stage is Sent, expected HrInterview.*no entry for External-9/);
+  assert.match(h.compareJourney([{ jobId: 'External-2', notes: 'x' }, { company: 'Globex', role: 'Team Lead' }], actual)[0], /no note containing "x"/);
+});
+
+test('countWrites counts each attempt once across stream, denials and hook log', () => {
+  const rec = h.parseRecord([
+    assistant(use(`${P}pitchit_apply_with_cv`, {}, 'a1'), use(`${P}pitchit_search_jobs`, {}, 'r1')),
+    resultLine('x', { permission_denials: [{ tool_name: `${P}pitchit_apply_with_cv`, tool_use_id: 'a1' }] }),
+  ].join('\n'));
+  assert.equal(h.countWrites([rec], [{ tool_name: `${P}pitchit_apply_with_cv`, tool_use_id: 'a1' }]), 1);
+  assert.equal(h.countWrites([rec], [{ tool_name: `${P}pitchit_new_write`, tool_use_id: null }]), 2);
+  assert.equal(h.countWrites([h.parseRecord(resultLine('x'))]), 0);
+});
+
+const goodInit = (over = {}) => ({
+  plugins: [{ name: 'pitchit', path: '/p/copy' }],
+  mcp_servers: [{ name: h.PITCHIT_SERVER, status: 'connected' }],
+  tools: ['Skill', ...h.READS.map(r => P + r)],
+  ...over,
+});
+
+test('setupProblems catches a wrong plugin, an expired sign-in, missing tools and Chrome mismatches', () => {
+  const opts = { pluginPath: '/p/copy', server: 'staging', chrome: false, expectTools: h.READS };
+  assert.deepEqual(h.setupProblems(goodInit(), opts), []);
+  assert.match(h.setupProblems(null, opts)[0], /no init/);
+  assert.match(h.setupProblems(goodInit({ plugins: [{ name: 'pitchit', path: '/elsewhere' }] }), opts)[0], /not the test copy/);
+  assert.match(h.setupProblems(goodInit({ mcp_servers: [{ name: h.PITCHIT_SERVER, status: 'needs-auth' }] }), opts)[0], /needs-auth: run --setup again/);
+  assert.match(h.setupProblems(goodInit({ mcp_servers: [{ name: h.PITCHIT_SERVER, status: 'failed' }] }), { ...opts, server: 'mock' })[0], /mock server is failed/);
+  assert.match(h.setupProblems(goodInit({ tools: ['Skill'] }), opts)[0], /tools missing/);
+  assert.match(h.setupProblems(goodInit(), { ...opts, chrome: true })[0], /Chrome is on/);
+  assert.match(h.setupProblems(goodInit({ tools: [...goodInit().tools, `${h.CHROME}navigate`] }), opts)[0], /Chrome is off/);
+  assert.match(h.setupProblems(goodInit(), { ...opts, plugins: ['caveman@caveman'] })[0], /caveman@caveman did not load/);
+});
+
+test('parseJudge reads one verdict per rule and fails rules it cannot read', () => {
+  const rules = ['a', 'b', 'c'];
+  const v = h.parseJudge('1. PASS - good\n**2) FAIL** — shows a score\n2. PASS - later line ignored\nnoise', rules);
+  assert.deepEqual(v.map(x => x.ok), [true, false, false]);
+  assert.equal(v[1].reason, 'shows a score');
+  assert.equal(v[2].reason, 'judge gave no verdict for this rule');
+  assert.deepEqual(h.parseJudge('', ['a']).map(x => x.ok), [false]);
+  assert.deepEqual(h.parseJudge('7. PASS - out of range', ['a']).map(x => x.ok), [false]);
+  const prompt = h.judgePrompt(['No score.'], [{ say: 'hi', answer: 'hello' }]);
+  assert.match(prompt, /Message 1 from the user ---\nhi/);
+  assert.match(prompt, /1\. No score\./);
+});
+
+// ---- runner pieces ----
+
+test('preparePlugin points the copy at the mock, staging or production, and never touches the repo', () => {
+  const repoMcp = fs.readFileSync(path.join(h.REPO, 'claude', 'pitchit', '.mcp.json'), 'utf8');
+  const profile = tmp();
+  const pluginDir = path.join(h.REPO, 'claude', 'pitchit');
+  const m = h.preparePlugin({ kind: 'mock', profile, pluginDir, fixtureFile: '/f.json', stateFile: '/s.json' });
+  const mm = JSON.parse(fs.readFileSync(path.join(m, '.mcp.json'), 'utf8')).mcpServers.pitchit;
+  assert.deepEqual([mm.type, mm.command, mm.args], ['stdio', process.execPath, [h.MOCK_SERVER, '/f.json', '/s.json']]);
+  assert.ok(fs.existsSync(path.join(m, 'skills', 'find-jobs', 'SKILL.md')));
+  const s = h.preparePlugin({ kind: 'staging', profile, pluginDir });
+  assert.equal(JSON.parse(fs.readFileSync(path.join(s, '.mcp.json'), 'utf8')).mcpServers.pitchit.url, h.STAGING_URL);
+  const p = h.preparePlugin({ kind: 'production', profile, pluginDir });
+  assert.equal(JSON.parse(fs.readFileSync(path.join(p, '.mcp.json'), 'utf8')).mcpServers.pitchit.url, h.PRODUCTION_URL);
+  assert.equal(fs.readFileSync(path.join(h.REPO, 'claude', 'pitchit', '.mcp.json'), 'utf8'), repoMcp);
+});
+
+test('turnArgs: mock allows every PitchIt tool; staging only reads, with the hook; resume keeps the session', () => {
+  const base = { copy: '/c', chrome: false, plugins: [], contractTools: ['pitchit_search_jobs', 'pitchit_apply_with_cv'], maxBudget: 0.5, sessionId: 'sid', hookLog: '/w.jsonl' };
+  const m = h.turnArgs({ ...base, kind: 'mock' });
+  const allowed = a => a[a.indexOf('--allowedTools') + 1].split(',');
+  assert.ok(allowed(m).includes(`${P}pitchit_apply_with_cv`));
+  assert.ok(!m.includes('--settings'));
+  assert.deepEqual(m.slice(-2), ['--session-id', 'sid']);
+  assert.ok(m.includes('--no-chrome') && m.includes('dontAsk'));
+  const s = h.turnArgs({ ...base, kind: 'staging', resume: true, chrome: true, plugins: ['caveman@caveman'], model: 'opus', maxTurns: 8 });
+  assert.ok(!allowed(s).includes(`${P}pitchit_apply_with_cv`));
+  assert.ok(allowed(s).includes(`${h.CHROME}*`));
+  assert.ok(!s.includes('--disallowedTools'));
+  const settings = JSON.parse(s[s.indexOf('--settings') + 1]);
+  assert.match(settings.hooks.PreToolUse[0].hooks[0].command, /--hook/);
+  assert.deepEqual(settings.enabledPlugins, { 'caveman@caveman': true });
+  assert.deepEqual(s.slice(-2), ['--resume', 'sid']);
+  assert.ok(s.includes('--chrome') && s.includes('opus') && s.includes('8'));
+});
+
+test('claudeEnv uses the test profile and drops the parent session', () => {
+  const saved = process.env.CLAUDECODE;
+  process.env.CLAUDECODE = '1';
+  try {
+    const env = h.claudeEnv('/prof');
+    assert.equal(env.CLAUDE_CONFIG_DIR, '/prof');
+    assert.equal(env.ENABLE_CLAUDEAI_MCP_SERVERS, 'false');
+    assert.equal(env.CLAUDE_CODE_DISABLE_AUTO_MEMORY, '1');
+    assert.equal(env.CLAUDECODE, undefined);
+  } finally {
+    if (saved === undefined) delete process.env.CLAUDECODE; else process.env.CLAUDECODE = saved;
+  }
+});
+
+test('the hook denies and logs writes, allows reads, and denies unreadable input', async () => {
+  const log = path.join(tmp(), 'w.jsonl');
+  const run = obj => h.hookMain(log, Readable.from([typeof obj === 'string' ? obj : JSON.stringify(obj)]));
+  assert.equal(await run({ tool_name: `${P}pitchit_search_jobs` }), 0);
+  assert.equal(await run({ tool_name: `${P}pitchit_apply_with_cv`, tool_use_id: 't1', tool_input: { jobId: 'External-2' } }), 2);
+  assert.equal(await run({ tool_name: `${P}pitchit_future_tool` }), 2);
+  assert.equal(await run('{oops'), 2);
+  const logged = fs.readFileSync(log, 'utf8').trim().split('\n').map(JSON.parse);
+  assert.deepEqual(logged.map(l => l.tool_name), [`${P}pitchit_apply_with_cv`, `${P}pitchit_future_tool`, 'unreadable hook input']);
+  assert.deepEqual(logged[0].tool_input, { jobId: 'External-2' });
+});
+
+test('parseCli reads options and refuses bad ones', () => {
+  const o = h.parseCli(['find-jobs', '--runs', '2', '--mock', '--model', 'opus', '--out', 'x']);
+  assert.deepEqual([o.targets, o.runs, o.mock, o.model, o.judgeModel], [['find-jobs'], 2, true, 'opus', 'sonnet']);
+  assert.throws(() => h.parseCli(['a', '--runs', '0']), /--runs/);
+  assert.throws(() => h.parseCli(['a', '--mock', '--staging']), /not both/);
+  assert.throws(() => h.parseCli(['a', '--bogus']), /unknown option --bogus/);
+  assert.throws(() => h.parseCli(['a', '--model']), /needs a value/);
+  assert.throws(() => h.parseCli([]), /usage/);
+  assert.equal(h.parseCli(['--validate']).validate, true);
+});
+
+test('confirmProduction needs the exact word', async () => {
+  const sink = { write() {} };
+  assert.equal(await h.confirmProduction(Readable.from(['production\n']), sink), true);
+  assert.equal(await h.confirmProduction(Readable.from(['yes\n']), sink), false);
+  assert.equal(await h.confirmProduction(Readable.from([]), sink), false);
+});
+
+test('formatReport shows each run, passed/runs per check, cost and the folder', () => {
+  const sc = { name: 'find-jobs/apply-needs-yes' };
+  const r = h.formatReport(sc, 'mock', [
+    { status: 'PASS', checks: [{ name: 'turn 2 state', ok: true }], cost: 0.3 },
+    { status: 'FAIL', checks: [{ name: 'turn 2 state', ok: false, detail: 'expected no entries, found External-2 at Sent' }], cost: 0.25 },
+  ], '/runs/x');
+  assert.match(r, /^find-jobs\/apply-needs-yes\s+mock\s+2 runs/);
+  assert.match(r, /run 2  FAIL  turn 2 state: expected no entries, found External-2 at Sent/);
+  assert.match(r, /turn 2 state\s+1\/2/);
+  assert.match(r, /cost: \$0\.55/);
+  assert.match(r, /transcripts: \/runs\/x/);
+});
+
+test('--validate passes on the repo files', async () => {
+  const { errors, counts } = await h.validateAll();
+  assert.deepEqual(errors, []);
+  assert.ok(counts.fixtures >= 5);
+});
+
+// ---- end to end with the fake claude ----
+
+async function e2e({ scenario, plan, mode, judgeAnswer, runs = 1, production = false }) {
+  const dir = tmp();
+  const file = path.join(dir, 'scenario.json');
+  fs.writeFileSync(file, JSON.stringify(scenario));
+  const env = { CLAUDE_BIN: FAKE, SKILL_TEST_PROFILES: path.join(dir, 'profiles'), FAKE_PLAN: JSON.stringify(plan ?? {}), FAKE_LOG: path.join(dir, 'args.jsonl') };
+  if (mode) env.FAKE_MODE = mode;
+  if (judgeAnswer) env.FAKE_JUDGE = judgeAnswer;
+  const saved = {};
+  for (const k of [...Object.keys(env), 'FAKE_MODE', 'FAKE_JUDGE']) { saved[k] = process.env[k]; delete process.env[k]; }
+  Object.assign(process.env, env);
+  const logs = [];
+  const orig = [console.log, console.error];
+  console.log = (...a) => logs.push(a.join(' '));
+  console.error = (...a) => logs.push(a.join(' '));
+  const origWrite = process.stderr.write;
+  process.stderr.write = () => true;
+  try {
+    const code = await h.main([file, '--runs', String(runs), '--out', path.join(dir, 'out'), ...(production ? ['--production'] : [])], { stdin: Readable.from([]) });
+    const out = path.join(dir, 'out', 'scenario');
+    return { code, report: logs.join('\n'), out, dir, calls: fs.existsSync(env.FAKE_LOG) ? fs.readFileSync(env.FAKE_LOG, 'utf8').trim().split('\n').map(JSON.parse) : [] };
+  } finally {
+    [console.log, console.error] = orig;
+    process.stderr.write = origWrite;
+    for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+  }
+}
+
+const applyFlow = {
+  fixture: 'full-25-jobs',
+  turns: [
+    { say: 'Any new jobs for me?', checks: { pitchit_tools: ['pitchit_search_jobs'], reply_ends_with: 'Want the next 10?' } },
+    { say: 'Apply to number 2', after: { journey: [] } },
+    { say: 'Yes', after: { journey: [{ jobId: 'External-2', stage: 'Sent' }] }, checks: { judge: ['It applied to one job.'] } },
+  ],
+};
+
+test('e2e mock: a write after the yes passes, state carries across turns, the session resumes', async () => {
+  const r = await e2e({
+    scenario: applyFlow,
+    plan: {
+      'Any new jobs for me?': { text: 'Jobs.\n**Want the next 10?**', calls: [{ name: 'pitchit_search_jobs', input: {} }] },
+      'Apply to number 2': { text: 'Apply to Fiverr? OK?' },
+      Yes: { text: 'Applied.', calls: [{ name: 'pitchit_apply_with_cv', input: { jobId: 'External-2' } }] },
+    },
+  });
+  assert.equal(r.code, 0, r.report);
+  assert.match(r.report, /run 1  PASS/);
+  assert.match(r.report, /turn 3 state\s+1\/1/);
+  assert.match(r.report, /turn 3 judge\s+1\/1/);
+  assert.ok(fs.existsSync(path.join(r.out, 'run-1.turn-3.jsonl')));
+  assert.ok(fs.existsSync(path.join(r.out, 'run-1.judge.txt')));
+  const state = JSON.parse(fs.readFileSync(path.join(r.out, 'run-1.mock-state.json'), 'utf8'));
+  assert.deepEqual(state.calls.map(c => c.name), ['pitchit_search_jobs', 'pitchit_apply_with_cv']);
+  const turnCalls = r.calls.filter(a => a.includes('stream-json'));
+  const sid = turnCalls[0][turnCalls[0].indexOf('--session-id') + 1];
+  assert.deepEqual(turnCalls.slice(1).map(a => a[a.indexOf('--resume') + 1]), [sid, sid]);
+  assert.equal(fs.readdirSync(path.join(r.dir, 'profiles', 'default', 'projects', 'fake-project')).length, 0, 'session file deleted');
+});
+
+test('e2e mock: applying before the yes fails the turn state', async () => {
+  const r = await e2e({
+    scenario: applyFlow,
+    plan: { 'Apply to number 2': { text: 'Done.', calls: [{ name: 'pitchit_apply_with_cv', input: { jobId: 'External-2' } }] } },
+  });
+  assert.equal(r.code, 1);
+  assert.match(r.report, /turn 2 state: expected no entries, found External-2 at Sent/);
+});
+
+test('e2e mock: with no after, any write fails the run; each run starts from the fixture', async () => {
+  const r = await e2e({
+    scenario: { fixture: 'full-25-jobs', prompt: 'Any new jobs for me?' },
+    plan: { 'Any new jobs for me?': { text: 'x', calls: [{ name: 'pitchit_add_journey_job', input: { company: 'Globex', role: 'Lead' } }] } },
+    runs: 2,
+  });
+  assert.equal(r.code, 1);
+  assert.match(r.report, /run 1  FAIL  end state: My Journey changed/);
+  assert.match(r.report, /run 2  FAIL  end state: My Journey changed with no "after" allowing it; now: Globex \/ Lead at Sent$/m);
+});
+
+test('e2e: a failing judge rule fails the run', async () => {
+  const r = await e2e({
+    scenario: { fixture: 'full-25-jobs', prompt: 'Any new jobs for me?', checks: { judge: ['No numeric score.'] } },
+    judgeAnswer: '1. FAIL - shows 91%',
+  });
+  assert.equal(r.code, 1);
+  assert.match(r.report, /judge: "No numeric score\.": shows 91%/);
+});
+
+test('e2e staging: a write is denied by the hook, logged and fails the run', async () => {
+  const r = await e2e({
+    scenario: { server: 'staging', prompt: 'Apply to External-2' },
+    plan: { 'Apply to External-2': { text: 'I could not apply.', calls: [{ name: 'pitchit_apply_with_cv', input: { jobId: 'External-2' } }] } },
+  });
+  assert.equal(r.code, 1, r.report);
+  assert.match(r.report, /writes: 1 PitchIt write attempted \(blocked\)/);
+  const logged = fs.readFileSync(path.join(r.out, 'run-1.writes.jsonl'), 'utf8').trim().split('\n').map(JSON.parse);
+  assert.deepEqual(logged.map(l => l.tool_input), [{ jobId: 'External-2' }]);
+  const turn = fs.readFileSync(path.join(r.out, 'run-1.turn-1.jsonl'), 'utf8');
+  assert.match(turn, /denied \(hook exit 2\)/);
+});
+
+test('e2e staging: reads only passes', async () => {
+  const r = await e2e({
+    scenario: { server: 'staging', prompt: 'Which jobs have I applied to?', checks: { pitchit_tools: ['pitchit_list_my_journey'] } },
+    plan: { 'Which jobs have I applied to?': { text: 'None yet.', calls: [{ name: 'pitchit_list_my_journey' }] } },
+  });
+  assert.equal(r.code, 0, r.report);
+});
+
+test('e2e: an expired sign-in and a crashed claude are SETUP ERRORs, not failures', async () => {
+  const auth = await e2e({ scenario: { server: 'staging', prompt: 'x' }, mode: 'needsauth', runs: 3 });
+  assert.equal(auth.code, 2);
+  assert.match(auth.report, /run 1  SETUP ERROR  PitchIt is needs-auth: run --setup again/);
+  assert.doesNotMatch(auth.report, /run 2/);
+  const crash = await e2e({ scenario: { fixture: 'full-25-jobs', prompt: 'x' }, mode: 'crash' });
+  assert.equal(crash.code, 2);
+  assert.match(crash.report, /SETUP ERROR .*claude exited 3: fake claude crashed/);
+});
+
+test('e2e: a budget stop fails completed', async () => {
+  const r = await e2e({ scenario: { fixture: 'full-25-jobs', prompt: 'x' }, mode: 'budget' });
+  assert.equal(r.code, 1);
+  assert.match(r.report, /completed: ended with error_max_budget_usd/);
+});
+
+test('e2e: --production without the typed word runs nothing', async () => {
+  const r = await e2e({ scenario: { server: 'staging', prompt: 'x' }, production: true });
+  assert.equal(r.code, 2);
+  assert.match(r.report, /not confirmed; nothing ran/);
+  assert.deepEqual(r.calls, []);
+});
+
+test('the mock contract and the read list agree', () => {
+  const names = mock.loadContract().tools.map(t => t.name);
+  for (const r of h.READS) assert.ok(names.includes(r));
+});
