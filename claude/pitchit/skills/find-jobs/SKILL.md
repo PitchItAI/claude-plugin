@@ -78,9 +78,11 @@ Applying sends the user's CV to an employer, so it waits for the user's yes, one
 
        ```
        Apply to <Company>, <title>:
-       PitchIt sends the CV on your PitchIt profile, "<the CV's name>", to the company.
+       PitchIt sends your CV "<the CV's name>", uploaded <the CV's upload date>, to the company. To send a different CV, send me the file and I'll upload it first.
        OK?
        ```
+
+       The name and date are the profile's CV, so the user's yes is to that file. A CV file the user sends in reply goes to "Upload a CV" below, with its own yes, and then this proposal is shown again with the new CV: a yes to the upload is not a yes to apply.
 
        Add a line before "OK?" when it applies:
        - Applied elsewhere and ended: "You already applied to this job yourself and it ended (<the reason in plain words>). Applying again sends your CV to the company again."
