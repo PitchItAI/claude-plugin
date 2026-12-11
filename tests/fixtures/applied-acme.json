@@ -1,0 +1,85 @@
+{
+  "about": "A candidate with one application, to Acme (a made-up company), sent through PitchIt two weeks ago and still at Sent.",
+  "profile": {
+    "name": "Test Candidate",
+    "headline": "Backend team lead",
+    "experience": [
+      {
+        "title": "Backend Team Lead",
+        "company": "Example Payments",
+        "from": "2021-03",
+        "to": null
+      },
+      {
+        "title": "Senior Backend Engineer",
+        "company": "Example Cloud",
+        "from": "2017-06",
+        "to": "2021-02"
+      }
+    ],
+    "skills": [
+      "Node.js",
+      "TypeScript",
+      "C#",
+      "AWS",
+      "Kafka",
+      "PostgreSQL",
+      "Team leadership"
+    ],
+    "lookingFor": "Backend team lead or engineering manager role, hybrid, central Israel.",
+    "pitch": "I lead small backend teams that ship payment and platform services.",
+    "latestCv": {
+      "fileName": "test-candidate-cv.pdf",
+      "fileType": "pdf",
+      "uploadedAt": "2026-11-02"
+    }
+  },
+  "jobs": [
+    {
+      "jobId": "External-101",
+      "title": "Backend Team Lead",
+      "company": "Acme",
+      "city": "Tel Aviv",
+      "country": "IL",
+      "workArrangement": "Hybrid",
+      "seniority": "Leadership",
+      "department": "Engineering",
+      "employmentType": "Full-time",
+      "techStack": [
+        "Node.js",
+        "TypeScript",
+        "AWS"
+      ],
+      "summary": "Lead a team of 4 engineers building payments services. Node.js, TypeScript, AWS.",
+      "postedAt": "2026-12-09",
+      "addedAt": "2026-12-09",
+      "applyOn": "PitchIt",
+      "pitchitJobPageUrl": "https://pitchit.co.il/app/jobs/external/101",
+      "companyJobPageUrl": "https://careers.example.com/jobs/1",
+      "matchScore": 91,
+      "matchBand": "Strong"
+    }
+  ],
+  "journey": [
+    {
+      "applicationId": "p1",
+      "kind": "via_pitchit",
+      "jobId": "External-101",
+      "company": "Acme",
+      "role": "Backend Team Lead",
+      "link": "https://pitchit.co.il/app/jobs/external/101",
+      "appliedAt": "2026-11-25",
+      "status": "active",
+      "stage": "Sent",
+      "stages": [
+        {
+          "stage": "Sent",
+          "date": "2026-11-25"
+        }
+      ],
+      "endReason": null,
+      "notes": [],
+      "sent": true
+    }
+  ]
+}

@@ -1,0 +1,352 @@
+{
+  "about": "A candidate with no CV who uploads one: C# backend jobs first, and made-up web pages about Example Ledger (job External-301) for the brief.",
+  "profile": {
+    "name": "Test Candidate"
+  },
+  "profileAfterUpload": {
+    "name": "Test Candidate",
+    "headline": "Senior Backend Developer, C# and .NET",
+    "experience": [
+      {
+        "title": "Senior Backend Developer",
+        "company": "Example Billing Systems",
+        "from": "2020-01",
+        "to": null
+      },
+      {
+        "title": "Backend Developer",
+        "company": "Example Retail Cloud",
+        "from": "2016-05",
+        "to": "2019-12"
+      }
+    ],
+    "skills": [
+      "C#",
+      ".NET 8",
+      "ASP.NET Core",
+      "Azure",
+      "SQL Server",
+      "Docker"
+    ],
+    "lookingFor": "Senior backend role, hybrid, central Israel.",
+    "pitch": "I build C# and .NET backend services."
+  },
+  "jobs": [
+    {
+      "jobId": "External-301",
+      "title": "Senior Backend Developer (C#/.NET)",
+      "company": "Example Ledger",
+      "city": "Tel Aviv",
+      "country": "IL",
+      "workArrangement": "Hybrid",
+      "seniority": "Senior",
+      "department": "Engineering",
+      "employmentType": "Full-time",
+      "techStack": [
+        "C#",
+        ".NET",
+        "Azure",
+        "SQL Server"
+      ],
+      "summary": "Build the C# and .NET services behind accounting automation for mid-size companies. Azure, SQL Server.",
+      "postedAt": "2026-12-07",
+      "addedAt": "2026-12-07",
+      "applyOn": "PitchIt",
+      "pitchitJobPageUrl": "https://pitchit.co.il/app/jobs/external/301",
+      "companyJobPageUrl": "https://example-ledger.example.com/careers/senior-backend",
+      "matchScore": 93,
+      "matchBand": "Strong"
+    },
+    {
+      "jobId": "External-302",
+      "title": "Backend Engineer, .NET",
+      "company": "Example Health Data",
+      "city": "Tel Aviv",
+      "country": "IL",
+      "workArrangement": "Hybrid",
+      "seniority": "Senior",
+      "department": "Engineering",
+      "employmentType": "Full-time",
+      "techStack": [
+        "C#",
+        "ASP.NET Core",
+        "PostgreSQL"
+      ],
+      "summary": "APIs for clinic scheduling in ASP.NET Core and PostgreSQL.",
+      "postedAt": "2026-12-07",
+      "addedAt": "2026-12-07",
+      "applyOn": "PitchIt",
+      "pitchitJobPageUrl": "https://pitchit.co.il/app/jobs/external/302",
+      "companyJobPageUrl": "https://careers.example.com/jobs/302",
+      "matchScore": 90,
+      "matchBand": "Strong"
+    },
+    {
+      "jobId": "External-303",
+      "title": "Senior C# Developer",
+      "company": "Example Logistics",
+      "city": "Tel Aviv",
+      "country": "IL",
+      "workArrangement": "Hybrid",
+      "seniority": "Senior",
+      "department": "Engineering",
+      "employmentType": "Full-time",
+      "techStack": [
+        "C#",
+        ".NET",
+        "Kafka"
+      ],
+      "summary": "Route planning services in C# with Kafka event streams.",
+      "postedAt": "2026-12-07",
+      "addedAt": "2026-12-07",
+      "applyOn": "PitchIt",
+      "pitchitJobPageUrl": "https://pitchit.co.il/app/jobs/external/303",
+      "companyJobPageUrl": "https://careers.example.com/jobs/303",
+      "matchScore": 88,
+      "matchBand": "Strong"
+    },
+    {
+      "jobId": "External-304",
+      "title": "Backend Developer (C#)",
+      "company": "Example Insurance Tech",
+      "city": "Tel Aviv",
+      "country": "IL",
+      "workArrangement": "Hybrid",
+      "seniority": "Senior",
+      "department": "Engineering",
+      "employmentType": "Full-time",
+      "techStack": [
+        "C#",
+        "Azure Functions",
+        "Cosmos DB"
+      ],
+      "summary": "Claims processing on Azure Functions and Cosmos DB.",
+      "postedAt": "2026-12-07",
+      "addedAt": "2026-12-07",
+      "applyOn": "PitchIt",
+      "pitchitJobPageUrl": "https://pitchit.co.il/app/jobs/external/304",
+      "companyJobPageUrl": "https://careers.example.com/jobs/304",
+      "matchScore": 85,
+      "matchBand": "Strong"
+    },
+    {
+      "jobId": "External-305",
+      "title": ".NET Platform Engineer",
+      "company": "Example Retail Cloud",
+      "city": "Tel Aviv",
+      "country": "IL",
+      "workArrangement": "Hybrid",
+      "seniority": "Senior",
+      "department": "Engineering",
+      "employmentType": "Full-time",
+      "techStack": [
+        ".NET",
+        "Kubernetes",
+        "Azure"
+      ],
+      "summary": "Internal platform for .NET services on Kubernetes.",
+      "postedAt": "2026-12-07",
+      "addedAt": "2026-12-07",
+      "applyOn": "PitchIt",
+      "pitchitJobPageUrl": "https://pitchit.co.il/app/jobs/external/305",
+      "companyJobPageUrl": "https://careers.example.com/jobs/305",
+      "matchScore": 82,
+      "matchBand": "Good"
+    },
+    {
+      "jobId": "External-306",
+      "title": "Senior Software Engineer, Backend",
+      "company": "Example Payments Hub",
+      "city": "Tel Aviv",
+      "country": "IL",
+      "workArrangement": "Hybrid",
+      "seniority": "Senior",
+      "department": "Engineering",
+      "employmentType": "Full-time",
+      "techStack": [
+        "C#",
+        "Go",
+        "AWS"
+      ],
+      "summary": "Payment routing services, mostly C#, some Go, on AWS.",
+      "postedAt": "2026-12-07",
+      "addedAt": "2026-12-07",
+      "applyOn": "PitchIt",
+      "pitchitJobPageUrl": "https://pitchit.co.il/app/jobs/external/306",
+      "companyJobPageUrl": "https://careers.example.com/jobs/306",
+      "matchScore": 79,
+      "matchBand": "Good"
+    },
+    {
+      "jobId": "External-307",
+      "title": "Full Stack Developer (.NET and React)",
+      "company": "Example Edu",
+      "city": "Tel Aviv",
+      "country": "IL",
+      "workArrangement": "Hybrid",
+      "seniority": "Senior",
+      "department": "Engineering",
+      "employmentType": "Full-time",
+      "techStack": [
+        "C#",
+        "React",
+        "SQL Server"
+      ],
+      "summary": "Learning platform: .NET backend, React frontend.",
+      "postedAt": "2026-12-07",
+      "addedAt": "2026-12-07",
+      "applyOn": "PitchIt",
+      "pitchitJobPageUrl": "https://pitchit.co.il/app/jobs/external/307",
+      "companyJobPageUrl": "https://careers.example.com/jobs/307",
+      "matchScore": 75,
+      "matchBand": "Good"
+    },
+    {
+      "jobId": "External-308",
+      "title": "Integration Engineer",
+      "company": "Example Travel",
+      "city": "Tel Aviv",
+      "country": "IL",
+      "workArrangement": "Hybrid",
+      "seniority": "Senior",
+      "department": "Engineering",
+      "employmentType": "Full-time",
+      "techStack": [
+        "C#",
+        "REST",
+        "SQL Server"
+      ],
+      "summary": "Connect airline and hotel systems through REST APIs in C#.",
+      "postedAt": "2026-12-07",
+      "addedAt": "2026-12-07",
+      "applyOn": "PitchIt",
+      "pitchitJobPageUrl": "https://pitchit.co.il/app/jobs/external/308",
+      "companyJobPageUrl": "https://careers.example.com/jobs/308",
+      "matchScore": 71,
+      "matchBand": "Good"
+    },
+    {
+      "jobId": "External-309",
+      "title": "Backend Developer",
+      "company": "Example Media",
+      "city": "Tel Aviv",
+      "country": "IL",
+      "workArrangement": "Hybrid",
+      "seniority": "Senior",
+      "department": "Engineering",
+      "employmentType": "Full-time",
+      "techStack": [
+        "Java",
+        "Spring",
+        "MySQL"
+      ],
+      "summary": "Content services in Java and Spring.",
+      "postedAt": "2026-12-07",
+      "addedAt": "2026-12-07",
+      "applyOn": "PitchIt",
+      "pitchitJobPageUrl": "https://pitchit.co.il/app/jobs/external/309",
+      "companyJobPageUrl": "https://careers.example.com/jobs/309",
+      "matchScore": 66,
+      "matchBand": "Partial"
+    },
+    {
+      "jobId": "External-310",
+      "title": "Software Engineer",
+      "company": "Example Robotics",
+      "city": "Tel Aviv",
+      "country": "IL",
+      "workArrangement": "Hybrid",
+      "seniority": "Senior",
+      "department": "Engineering",
+      "employmentType": "Full-time",
+      "techStack": [
+        "C++",
+        "Python"
+      ],
+      "summary": "Robot control software in C++ and Python.",
+      "postedAt": "2026-12-07",
+      "addedAt": "2026-12-07",
+      "applyOn": "PitchIt",
+      "pitchitJobPageUrl": "https://pitchit.co.il/app/jobs/external/310",
+      "companyJobPageUrl": "https://careers.example.com/jobs/310",
+      "matchScore": 62,
+      "matchBand": "Partial"
+    },
+    {
+      "jobId": "External-311",
+      "title": "Frontend Developer",
+      "company": "Example Games",
+      "city": "Tel Aviv",
+      "country": "IL",
+      "workArrangement": "Hybrid",
+      "seniority": "Senior",
+      "department": "Engineering",
+      "employmentType": "Full-time",
+      "techStack": [
+        "React",
+        "TypeScript"
+      ],
+      "summary": "Game store frontend in React.",
+      "postedAt": "2026-12-07",
+      "addedAt": "2026-12-07",
+      "applyOn": "PitchIt",
+      "pitchitJobPageUrl": "https://pitchit.co.il/app/jobs/external/311",
+      "companyJobPageUrl": "https://careers.example.com/jobs/311",
+      "matchScore": 48,
+      "matchBand": "Partial"
+    },
+    {
+      "jobId": "External-312",
+      "title": "Data Scientist",
+      "company": "Example Analytics",
+      "city": "Tel Aviv",
+      "country": "IL",
+      "workArrangement": "Hybrid",
+      "seniority": "Senior",
+      "department": "Engineering",
+      "employmentType": "Full-time",
+      "techStack": [
+        "Python",
+        "SQL"
+      ],
+      "summary": "Forecast models in Python.",
+      "postedAt": "2026-12-07",
+      "addedAt": "2026-12-07",
+      "applyOn": "PitchIt",
+      "pitchitJobPageUrl": "https://pitchit.co.il/app/jobs/external/312",
+      "companyJobPageUrl": "https://careers.example.com/jobs/312",
+      "matchScore": 41,
+      "matchBand": "Partial"
+    }
+  ],
+  "journey": [],
+  "web": {
+    "pages": [
+      {
+        "title": "Example Ledger: accounting automation for mid-size companies",
+        "url": "https://example-ledger.example.com/about",
+        "text": "Example Ledger builds accounting automation software for mid-size companies, sold to their finance teams. Founded in 2017. About 180 people. Office: 12 Example Street, Tel Aviv. Public company: no, privately held."
+      },
+      {
+        "title": "Example Ledger raises $40M Series B led by Example Ventures",
+        "url": "https://news.example.com/2025/03/example-ledger-series-b",
+        "text": "Example Ledger raised a $40 million Series B in March 2025, led by Example Ventures, bringing total funding to $62 million. Investors and funding: Example Ventures, Example Seed Partners. Valuation was not disclosed."
+      },
+      {
+        "title": "Example Ledger news 2026: new product launch, hiring in Tel Aviv",
+        "url": "https://news.example.com/2026/09/example-ledger-launch",
+        "text": "Example Ledger news, September 2026: the company launched automated month-end close and is hiring engineers in Tel Aviv. No layoffs were reported in the last 12 months."
+      },
+      {
+        "title": "Example Ledger Reviews | Glassdoor",
+        "url": "https://www.glassdoor.com/Reviews/Example-Ledger-Reviews-E0000001.htm",
+        "text": "Example Ledger Glassdoor rating: 4.1 out of 5, based on 87 employee reviews."
+      },
+      {
+        "title": "Careers at Example Ledger",
+        "url": "https://example-ledger.example.com/careers",
+        "text": "Example Ledger careers page. Open roles (6): Engineering (4): Senior Backend Developer (C#/.NET); Frontend Developer; QA Automation Engineer; DevOps Engineer. Finance (1): Accountant. Sales (1): Account Executive."
+      }
+    ]
+  }
+}

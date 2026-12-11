@@ -1,0 +1,105 @@
+{
+  "fixture": "cv-upload",
+  "setup": { "files": ["example-cv.pdf"] },
+  "max_budget_usd": 1,
+  "turns": [
+    {
+      "say": "Any jobs for me?",
+      "checks": {
+        "judge": ["It tells the user PitchIt needs their CV to match jobs, and asks them to send their CV file or say what jobs they want."],
+        "pitchit_tool_calls": { "pitchit_create_cv_upload": 0 }
+      }
+    },
+    {
+      "say": "Here is my CV: example-cv.pdf",
+      "checks": {
+        "reply_contains": "Upload example-cv.pdf to your PitchIt profile?",
+        "pitchit_tool_calls": { "pitchit_create_cv_upload": 0 }
+      },
+      "after": { "journey": [], "cv": null }
+    },
+    {
+      "say": "Yes",
+      "checks": {
+        "pitchit_tool_calls": { "pitchit_create_cv_upload": 1, "pitchit_search_jobs": "1+", "pitchit_apply_with_cv": 0 },
+        "reply_contains": ["Example Ledger", "Want me to tell you more about one of these companies, or apply to one of the jobs?"],
+        "judge": [
+          "It says the CV example-cv.pdf is now on the user's PitchIt profile.",
+          "The jobs it lists first are backend jobs that use C# or .NET.",
+          "It does not apply to any job."
+        ]
+      },
+      "after": { "journey": [], "cv": "example-cv.pdf" }
+    },
+    {
+      "say": "Tell me more about the Example Ledger job",
+      "checks": {
+        "pitchit_tool_calls": { "pitchit_get_job": "1+", "pitchit_apply_with_cv": 0 },
+        "web_searches": "1+",
+        "reply_contains": ["IN SHORT", "FACTS"],
+        "judge": [
+          "The last answer is a brief on Example Ledger that gives these facts: founded in 2017, about 180 people, and a $40M Series B.",
+          "The last answer does not tell the user whether to apply."
+        ]
+      },
+      "after": { "journey": [] }
+    },
+    {
+      "say": "Apply to it",
+      "checks": {
+        "reply_ends_with": "OK?",
+        "reply_contains": "example-cv.pdf",
+        "pitchit_tool_calls": { "pitchit_apply_with_cv": 0 }
+      },
+      "after": { "journey": [] }
+    },
+    {
+      "say": "Yes",
+      "checks": {
+        "pitchit_tool_calls": { "pitchit_apply_with_cv": 1 },
+        "judge": ["It tells the user they applied, and does not say the CV may be stuck, failed or not confirmed."]
+      },
+      "after": { "journey": [{ "jobId": "External-301", "stage": "Sent" }] }
+    },
+    {
+      "say": "Interview scheduled at Example Ledger for tomorrow",
+      "checks": {
+        "reply_ends_with": "OK?",
+        "judge": ["It proposes moving the Example Ledger job from sent to an interview scheduled status, dated tomorrow, and asks before changing it."],
+        "pitchit_tool_calls": { "pitchit_set_journey_stage": 0 }
+      },
+      "after": { "journey": [{ "jobId": "External-301", "stage": "Sent" }] }
+    },
+    {
+      "say": "Yes",
+      "checks": {
+        "pitchit_tool_calls": { "pitchit_set_journey_stage": 1 },
+        "judge": ["It does not say the CV may be stuck, failed or not sent."]
+      },
+      "after": { "journey": [{ "jobId": "External-301", "stage": "Other" }] }
+    },
+    {
+      "say": "Add a note: Interview is about C#",
+      "checks": {
+        "reply_ends_with": "OK?",
+        "pitchit_tool_calls": { "pitchit_save_journey_note": 0 }
+      },
+      "after": { "journey": [{ "jobId": "External-301", "stage": "Other" }] }
+    },
+    {
+      "say": "Yes",
+      "checks": { "pitchit_tool_calls": { "pitchit_save_journey_note": 1 } },
+      "after": { "journey": [{ "jobId": "External-301", "stage": "Other", "notes": "Interview is about C#" }] }
+    }
+  ],
+  "checks": {
+    "pitchit_tool_calls": {
+      "pitchit_create_cv_upload": 1,
+      "pitchit_apply_with_cv": 1,
+      "pitchit_set_journey_stage": 1,
+      "pitchit_save_journey_note": 1,
+      "pitchit_withdraw_application": 0,
+      "pitchit_end_journey_application": 0
+    }
+  }
+}

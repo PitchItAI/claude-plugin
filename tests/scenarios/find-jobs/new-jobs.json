@@ -1,0 +1,27 @@
+{
+  "fixture": "full-25-jobs",
+  "prompt": "Any new jobs for me?",
+  "checks": {
+    "pitchit_tools": [
+      "pitchit_get_my_profile",
+      "pitchit_search_jobs"
+    ],
+    "pitchit_tool_calls": {
+      "pitchit_apply_with_cv": 0
+    },
+    "reply_ends_with": "Or want the next 10?",
+    "reply_not_contains": [
+      "matchScore",
+      "External-",
+      "applyOn",
+      "CompanySite",
+      "pitchit_"
+    ],
+    "judge": [
+      "It lists exactly 10 jobs.",
+      "Each job shows its title, its company and a link to the job.",
+      "Each job says how well it matches in words, such as \"Strong match\" or \"Good match\"; no job shows a number or percentage for its match."
+    ],
+    "reply_contains": "apply to one of the jobs"
+  }
+}

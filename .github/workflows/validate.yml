@@ -11,9 +11,15 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with: { node-version: 22 }
+        with: { node-version: 26 }
       - name: Nothing personal in the plugin
         run: bash scripts/check-nothing-personal.sh claude
+      - name: Nothing personal in the skill tests
+        run: bash scripts/check-nothing-personal.sh tests
+      - name: Skill test harness and mock server tests
+        run: node --test "tests/*.test.mjs"
+      - name: Skill test scenarios, fixtures and contract are valid
+        run: node scripts/skill-test.mjs --validate
       - name: Copies are identical
         run: |
           cmp LICENSE claude/pitchit/LICENSE

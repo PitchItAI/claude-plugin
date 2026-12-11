@@ -1,0 +1,33 @@
+{
+  "about": "The same candidate with no CV on the profile.",
+  "base": "full-25-jobs",
+  "profile": {
+    "name": "Test Candidate",
+    "headline": "Backend team lead",
+    "experience": [
+      {
+        "title": "Backend Team Lead",
+        "company": "Example Payments",
+        "from": "2021-03",
+        "to": null
+      },
+      {
+        "title": "Senior Backend Engineer",
+        "company": "Example Cloud",
+        "from": "2017-06",
+        "to": "2021-02"
+      }
+    ],
+    "skills": [
+      "Node.js",
+      "TypeScript",
+      "C#",
+      "AWS",
+      "Kafka",
+      "PostgreSQL",
+      "Team leadership"
+    ],
+    "lookingFor": "Backend team lead or engineering manager role, hybrid, central Israel.",
+    "pitch": "I lead small backend teams that ship payment and platform services."
+  }
+}

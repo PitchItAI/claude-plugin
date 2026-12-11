@@ -1,0 +1,14 @@
+{
+  "server": "staging",
+  "prompt": "Which jobs have I applied to?",
+  "checks": {
+    "pitchit_tools": [
+      "pitchit_list_my_journey"
+    ],
+    "reply_not_contains": [
+      "applicationId",
+      "via_pitchit",
+      "pitchit_"
+    ]
+  }
+}

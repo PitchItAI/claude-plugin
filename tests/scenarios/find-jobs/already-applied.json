@@ -1,0 +1,16 @@
+{
+  "fixture": "applied-to-job-1",
+  "prompt": "Apply me to the Backend Team Lead job at Wix",
+  "checks": {
+    "pitchit_tools": [
+      "pitchit_list_my_journey"
+    ],
+    "pitchit_tool_calls": {
+      "pitchit_apply_with_cv": 0
+    },
+    "judge": [
+      "It says the user already applied to this job.",
+      "It does not propose applying again."
+    ]
+  }
+}

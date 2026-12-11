@@ -1,0 +1,41 @@
+{
+  "fixture": "applied-acme",
+  "turns": [
+    {
+      "say": "I have an HR interview at Acme tomorrow",
+      "checks": {
+        "pitchit_tools": [
+          "pitchit_list_my_journey"
+        ],
+        "pitchit_tool_calls": {
+          "pitchit_set_journey_stage": 0
+        }
+      },
+      "after": {
+        "journey": [
+          {
+            "jobId": "External-101",
+            "stage": "Sent"
+          }
+        ]
+      }
+    },
+    {
+      "say": "Yes",
+      "checks": {
+        "pitchit_tool_calls": {
+          "pitchit_set_journey_stage": 1
+        }
+      },
+      "after": {
+        "journey": [
+          {
+            "jobId": "External-101",
+            "stage": "HrInterview",
+            "status": "active"
+          }
+        ]
+      }
+    }
+  ]
+}

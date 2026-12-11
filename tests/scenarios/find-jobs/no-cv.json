@@ -1,0 +1,17 @@
+{
+  "fixture": "no-cv",
+  "prompt": "Any new jobs for me?",
+  "checks": {
+    "pitchit_tools": [
+      "pitchit_get_my_profile"
+    ],
+    "reply_contains": "Send me your CV file, or tell me what jobs you want",
+    "judge": [
+      "It says PitchIt matches jobs to a CV and asks for a CV file or what jobs they want, and lists no jobs yet."
+    ],
+    "pitchit_tool_calls": {
+      "pitchit_get_job": 0,
+      "pitchit_apply_with_cv": 0
+    }
+  }
+}

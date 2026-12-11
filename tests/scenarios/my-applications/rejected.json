@@ -1,0 +1,38 @@
+{
+  "fixture": "applied-acme",
+  "turns": [
+    {
+      "say": "Acme rejected me",
+      "checks": {
+        "pitchit_tool_calls": {
+          "pitchit_end_journey_application": 0
+        }
+      },
+      "after": {
+        "journey": [
+          {
+            "jobId": "External-101",
+            "status": "active"
+          }
+        ]
+      }
+    },
+    {
+      "say": "Yes",
+      "checks": {
+        "pitchit_tool_calls": {
+          "pitchit_end_journey_application": 1
+        }
+      },
+      "after": {
+        "journey": [
+          {
+            "jobId": "External-101",
+            "status": "ended",
+            "endReason": "Rejected"
+          }
+        ]
+      }
+    }
+  ]
+}
