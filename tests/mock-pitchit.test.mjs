@@ -205,7 +205,7 @@ test('an upload address works once, expires, and takes only a PDF or DOCX up to 
 test('an upload puts the CV and the fixture\'s profileAfterUpload on the profile, so applying works', () => {
   const s = fresh('cv-upload');
   err(s, 'pitchit_apply_with_cv', { jobId: 'External-301' }, /no CV/);
-  mock.acceptUpload(s, uploadAddress(s), { fileName: 'example-cv.pdf', size: 900 });
+  assert.equal(mock.acceptUpload(s, uploadAddress(s), { fileName: 'example-cv.pdf', size: 900 }).result.profileFilled, true);
   const profile = ok(s, 'pitchit_get_my_profile', {});
   assert.deepEqual(profile.latestCv, { fileName: 'example-cv.pdf', fileType: 'pdf', uploadedAt: mock.today() });
   assert.ok(profile.skills.includes('C#'));
@@ -221,6 +221,12 @@ test('multipartFile reads the file name curl -F sends, in UTF-8, and the file\'s
   const body = Buffer.concat([Buffer.from('--x\r\nContent-Disposition: form-data; name="file"; filename="קורות-חיים.pdf"\r\nContent-Type: application/pdf\r\n\r\n', 'utf8'), Buffer.from('%PDF-1.4'), Buffer.from('\r\n--x--\r\n')]);
   assert.deepEqual(mock.multipartFile(body, 'x'), { fileName: 'קורות-חיים.pdf', size: 8 });
   assert.equal(mock.multipartFile(Buffer.from('name=x'), 'x'), null);
+});
+
+test('an upload to a profile the fixture does not fill answers profileFilled false', () => {
+  const s = fresh('no-cv');
+  assert.equal(s.profileAfterUpload ?? null, null);
+  assert.equal(mock.acceptUpload(s, uploadAddress(s), { fileName: 'example-cv.pdf', size: 900 }).result.profileFilled, false);
 });
 
 test('the stdio server serves a real upload address on 127.0.0.1 that changes the saved profile', async () => {
