@@ -978,7 +978,9 @@ export async function refreshContract() {
   return { tools: names.length, added: names.filter(n => !mock.MOCK_TOOLS.includes(n)), removed: mock.MOCK_TOOLS.filter(n => !names.includes(n)) };
 }
 
-export async function setup({ production, pluginDir }) {
+export async function setup({ production, pluginDir }, { tty = process.stdin.isTTY } = {}) {
+  // Without a terminal, claude starts in print mode and stops at once.
+  if (!tty) { console.error('--setup opens Claude for you to sign in, so it needs a terminal: run it in your own terminal window, not through another program.'); return 2; }
   const profile = profileDir(production);
   const kind = production ? 'production' : 'staging';
   fs.mkdirSync(path.join(profile, 'work'), { recursive: true });

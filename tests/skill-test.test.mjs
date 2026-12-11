@@ -736,3 +736,11 @@ test('setup.files: no dot names or folders, and a file already in the work folde
   assert.match(r.report, /example-cv\.pdf already in .*work; move it out/);
   assert.equal(fs.readFileSync(path.join(r.dir, 'profiles', 'default', 'work', 'example-cv.pdf'), 'utf8'), 'mine');
 });
+
+test('--setup without a terminal says to run it in a terminal, and starts nothing', async () => {
+  const errors = [];
+  const orig = console.error;
+  console.error = (...a) => errors.push(a.join(' '));
+  try { assert.equal(await h.setup({ production: false, pluginDir: path.join(h.REPO, 'claude', 'pitchit') }, { tty: false }), 2); } finally { console.error = orig; }
+  assert.match(errors.join('\n'), /needs a terminal/);
+});
