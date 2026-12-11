@@ -27,8 +27,8 @@ Call `pitchit_get_my_profile`. If the PitchIt tools are missing or the call says
 
 The search (step 1) and the applications (step 2) need nothing from each other or from the profile: send both in the same message as `pitchit_get_my_profile`.
 
-1. Call `pitchit_search_jobs` with `postedWithin: LastMonth`, `sort: BestMatch`, `limit: 20`, plus the filters that match what the user said in this conversation (for example "no onsite" becomes `workArrangement: [Remote, Hybrid]`, "only in Haifa" becomes `city: [Haifa]`).
-   - "New today", "since yesterday": `postedWithin: Last24Hours`. "This week": `LastWeek`. "Everything", "any date": no `postedWithin`.
+1. Call `pitchit_search_jobs` with no `postedWithin`, `sort: BestMatch`, `limit: 20`, plus the filters that match what the user said in this conversation (for example "no onsite" becomes `workArrangement: [Remote, Hybrid]`, "only in Haifa" becomes `city: [Haifa]`).
+   - Only when the user names a time: "new today", "since yesterday": `postedWithin: Last24Hours`. "This week": `LastWeek`. "This month", "the last 30 days": `LastMonth`.
 2. Call `pitchit_list_my_journey`, following every page. Leave out jobs the user already has there: an entry whose `link` is the job's page link or its company page link, or whose company and role match the job. Say how many were left out, in one line.
 3. Leave out jobs that break a want the user stated in this conversation and that the filters could not express. Say how many were left out and why, in one line. Wants PitchIt has no filter for are checked here, not refused:
    - **A want about the company** (its size, age, funding, owner, public or private, layoffs): check it on the web, one search per company in the standard mode, naming the company and every fact asked; send the round's searches together in one message. These checks make no PitchIt call other than reading the next search page: never open jobs with `pitchit_get_job` for them, because every PitchIt call counts against the user's daily limit. Keep the user's name and personal details out of the query. A loose want such as "small companies" or "a startup" gets a number you say back: "under 200 people".
@@ -91,7 +91,7 @@ Applying sends the user's CV to an employer, so it waits for the user's yes, one
        Put nothing after "OK?". Never call applying one-way or say it cannot be undone.
    - **Anything else** (`applyOn` is PitchIt for another kind of job, no `applyOn`, or no apply tool): give the job page link and say it shows how to apply. Do not guess.
 3. On a yes, call `pitchit_apply_with_cv` with the job's id, then say what happened, in plain words, never quoting the tool's message:
-   - **A new application:** the CV was sent, and the job now shows in their applications at sent.
+   - **A new application:** PitchIt applied for them, and the job now shows in their applications at sent. PitchIt sends the CV to the company later; until then they can still withdraw it. An entry with `sent` false right after applying is this normal wait: never call it stuck, failed or unconfirmed.
    - **The application was already there:** they had already applied, and nothing was sent again.
    - **Refused** (the job closed, moved to the company's own site, or anything else): nothing was sent, why, and any link it returned.
    - **An error or no answer:** it is not known whether the CV went. Check their applications with `pitchit_list_my_journey` and say what it shows. Never call the tool again without a new yes.

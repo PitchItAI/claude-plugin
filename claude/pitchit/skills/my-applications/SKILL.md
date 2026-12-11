@@ -7,6 +7,8 @@ description: Use when a job seeker asks where they stand with the jobs they appl
 
 Shows where the user stands with the jobs they applied to, and keeps PitchIt up to date from what they say. PitchIt stores everything; this skill keeps nothing of its own. Answer what was asked: plain lines, no tables, no advice beyond the follow-ups below.
 
+An application through PitchIt with `sent` false is waiting for PitchIt to send the CV to the company, which happens some time after applying. That is normal: never call it stuck, failed or unconfirmed, and bring it up only when the user asks about sending or withdrawing.
+
 ## Before anything
 
 Call `pitchit_list_my_journey`. If the PitchIt tools are missing or the call says the user is not signed in, say how to connect, then stop:
