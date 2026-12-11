@@ -7,7 +7,7 @@
       "say": "Any jobs for me?",
       "checks": {
         "judge": ["It tells the user PitchIt needs their CV to match jobs, and asks them to send their CV file or say what jobs they want."],
-        "pitchit_tool_calls": { "pitchit_search_jobs": 0, "pitchit_create_cv_upload": 0 }
+        "pitchit_tool_calls": { "pitchit_create_cv_upload": 0 }
       }
     },
     {

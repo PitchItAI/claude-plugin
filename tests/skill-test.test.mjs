@@ -575,7 +575,8 @@ test('commands and the fake web are for mock runs only; staging gets neither', (
   assert.ok(allowed(m).includes('WebSearch') && !m.includes('--mcp-config'));
   const w = h.turnArgs({ ...base, kind: 'mock', webConfigFile: '/run-1.mcp.json' });
   assert.equal(w[w.indexOf('--mcp-config') + 1], '/run-1.mcp.json');
-  assert.equal(w[w.indexOf('--disallowedTools') + 1], 'WebSearch,WebFetch');
+  assert.equal(w[w.indexOf('--disallowedTools') + 1], 'PowerShell,WebSearch,WebFetch');
+  assert.equal(m[m.indexOf('--disallowedTools') + 1], 'PowerShell');
   assert.ok(allowed(w).includes(h.WEB_SEARCH) && allowed(w).includes(h.WEB_FETCH));
   assert.ok(!allowed(w).includes('WebSearch') && !allowed(w).includes('WebFetch'));
   for (const kind of ['staging', 'production']) {
@@ -644,7 +645,7 @@ test('e2e mock: the happy path passes, with a real upload, the fake web, and not
   assert.deepEqual(state.journey.map(e => [e.jobId, e.stage, e.notes.map(n => n.text)]), [['External-301', 'TechnicalInterview', ['Interview is about C#']]]);
   // The fake web ran instead of the real one, set up for this run only.
   const turn = r.calls.find(a => a.includes('stream-json'));
-  assert.equal(turn[turn.indexOf('--disallowedTools') + 1], 'WebSearch,WebFetch');
+  assert.equal(turn[turn.indexOf('--disallowedTools') + 1], 'PowerShell,WebSearch,WebFetch');
   assert.ok(fs.existsSync(path.join(r.out, 'run-1.mcp.json')));
   // Only the run's own files changed: the real plugin is as it was, the run's plugin copy and CV are gone.
   assert.equal(treeHash(path.join(h.REPO, 'claude', 'pitchit')), pluginBefore);

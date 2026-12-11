@@ -596,7 +596,9 @@ export function turnArgs({ copy, kind, chrome, plugins, contractTools, model, ma
     '--permission-mode', 'dontAsk',
     '--setting-sources', 'user',
     '--allowedTools', allowedTools({ kind, chrome, contractTools, fakeWeb }).join(','),
-    ...(fakeWeb ? ['--mcp-config', webConfigFile, '--disallowedTools', 'WebSearch,WebFetch'] : []),
+    ...(fakeWeb ? ['--mcp-config', webConfigFile] : []),
+    // PowerShell is off in mock runs: the command hook guards Bash only, and Claude Code runs read-only PowerShell commands without asking.
+    ...(kind === 'mock' ? ['--disallowedTools', ['PowerShell', ...(fakeWeb ? ['WebSearch', 'WebFetch'] : [])].join(',')] : []),
     '--max-budget-usd', String(maxBudget),
     chrome ? '--chrome' : '--no-chrome'];
   const settings = runSettings({ kind, plugins, hookLog, installed });
