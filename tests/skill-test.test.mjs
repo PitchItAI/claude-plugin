@@ -746,3 +746,14 @@ test('--setup without a terminal says to run it in a terminal, and starts nothin
   try { assert.equal(await h.setup({ production: false, pluginDir: path.join(h.REPO, 'claude', 'pitchit') }, { tty: false }), 2); } finally { console.error = orig; }
   assert.match(errors.join('\n'), /needs a terminal/);
 });
+
+test('profilePlugins lists the profile\'s own plugins and those synced from the claude.ai account, so a run turns them off', () => {
+  const profile = tmp();
+  fs.writeFileSync(path.join(profile, 'settings.json'), JSON.stringify({ enabledPlugins: { 'caveman@caveman': true } }));
+  const account = path.join(profile, 'plugins', 'synced', 'account-1');
+  fs.mkdirSync(path.join(account, 'some-skill'), { recursive: true });
+  fs.writeFileSync(path.join(account, 'manifest.json'), '{}');
+  assert.deepEqual(h.profilePlugins(profile), ['caveman@caveman', 'some-skill@synced']);
+  assert.deepEqual(h.runSettings({ kind: 'mock', installed: h.profilePlugins(profile) }).enabledPlugins, { 'caveman@caveman': false, 'some-skill@synced': false });
+  assert.deepEqual(h.profilePlugins(tmp()), []);
+});

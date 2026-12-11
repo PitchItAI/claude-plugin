@@ -551,8 +551,19 @@ export function commandProblem(command, cwd) {
 }
 
 // The plugins enabled in the test profile's own settings: a scenario turns off every one it does not list.
+// and the plugins synced from the signed-in claude.ai account, in plugins/synced/<account>/<name>/ ("<name>@synced").
 export function profilePlugins(profile) {
-  try { return Object.keys(JSON.parse(fs.readFileSync(path.join(profile, 'settings.json'), 'utf8')).enabledPlugins ?? {}); } catch { return []; }
+  let own = [];
+  try { own = Object.keys(JSON.parse(fs.readFileSync(path.join(profile, 'settings.json'), 'utf8')).enabledPlugins ?? {}); } catch { /* none */ }
+  const syncedDir = path.join(profile, 'plugins', 'synced');
+  const synced = [];
+  try {
+    for (const account of fs.readdirSync(syncedDir, { withFileTypes: true })) {
+      if (!account.isDirectory()) continue;
+      for (const p of fs.readdirSync(path.join(syncedDir, account.name), { withFileTypes: true })) if (p.isDirectory()) synced.push(`${p.name}@synced`);
+    }
+  } catch { /* none */ }
+  return [...new Set([...own, ...synced])];
 }
 
 export function runSettings({ kind, plugins = [], hookLog, installed = [] }) {
