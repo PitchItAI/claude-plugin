@@ -91,7 +91,7 @@ Applying sends the user's CV to an employer, so it waits for the user's yes, one
        Put nothing after "OK?". Never call applying one-way or say it cannot be undone.
    - **Anything else** (`applyOn` is PitchIt for another kind of job, no `applyOn`, or no apply tool): give the job page link and say it shows how to apply. Do not guess.
 3. On a yes, call `pitchit_apply_with_cv` with the job's id, then say what happened, in plain words, never quoting the tool's message:
-   - **A new application:** the CV was sent, and the job now shows in their applications at sent.
+   - **A new application:** PitchIt applied for them, and the job now shows in their applications at sent. PitchIt sends the CV to the company later; until then they can still withdraw it. An entry with `sent` false right after applying is this normal wait: never call it stuck, failed or unconfirmed.
    - **The application was already there:** they had already applied, and nothing was sent again.
    - **Refused** (the job closed, moved to the company's own site, or anything else): nothing was sent, why, and any link it returned.
    - **An error or no answer:** it is not known whether the CV went. Check their applications with `pitchit_list_my_journey` and say what it shows. Never call the tool again without a new yes.
