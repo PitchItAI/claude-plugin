@@ -109,7 +109,10 @@ When the user sends a CV file or asks to upload or update their CV. Uploading re
 2. Ask for the file's path if they have not given it. Check that the file is there, is a PDF or DOCX, and is at most 10 MB; if not, say why and stop. Do not open or read the file.
 3. Ask, and wait: "Upload <file name> to your PitchIt profile? It becomes your CV." When the profile has a CV, add: "It replaces <its name>."
 4. On a yes, call `pitchit_create_cv_upload`, then send the file at once with one command: `curl -sS -F "file=@<path>" <uploadUrl>`. The address works once and expires after 5 minutes. Never show it.
-5. Call `pitchit_get_my_profile` and say what happened: the CV now on the profile, or that the upload failed and the profile is unchanged. Never upload again without a new yes.
+5. Call `pitchit_get_my_profile` and say what happened, by the upload's answer. Never upload again without a new yes.
+   - **`"profileFilled": true`:** the CV is on the profile, and in one line what PitchIt read from it: the role, years of experience and top skills.
+   - **`"profileFilled": false`:** the CV is on the profile, but PitchIt could not read its details yet; they can add them at https://pitchit.co.il/app/profile.
+   - **An error:** the upload failed and the profile is unchanged.
 6. Then do what the user asked for: their jobs, when they asked for jobs.
 
 ## Words

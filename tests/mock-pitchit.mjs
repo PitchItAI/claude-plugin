@@ -202,7 +202,8 @@ const TOOLS = {
 export const MOCK_TOOLS = Object.keys(TOOLS);
 
 // A file sent to an upload address. The new CV replaces the profile's, and the profile becomes profileAfterUpload
-// when the fixture has one. Returns { result } or { error }; both are recorded as a "cv_upload" call.
+// when the fixture has one; profileFilled says so, as PitchIt's answer does. Returns { result } or { error };
+// both are recorded as a "cv_upload" call.
 export function acceptUpload(state, token, { fileName, size }, now = Date.now()) {
   let out;
   try {
@@ -213,7 +214,7 @@ export function acceptUpload(state, token, { fileName, size }, now = Date.now())
     if (size > UPLOAD_MAX_BYTES) fail('The file is over 10 MB.');
     u.used = true;
     state.profile = { ...clone(state.profileAfterUpload ?? state.profile), latestCv: { fileName: path.basename(fileName), fileType: type, uploadedAt: today() } };
-    out = { result: { uploaded: true, latestCv: state.profile.latestCv } };
+    out = { result: { uploaded: true, latestCv: state.profile.latestCv, profileFilled: Boolean(state.profileAfterUpload) } };
   } catch (e) {
     if (!(e instanceof ToolError)) throw e;
     out = { error: e.message };
