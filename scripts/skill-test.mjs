@@ -714,9 +714,39 @@ const stateOf = (stateFile, fixture) => {
   return { journey: saved.journey ?? fixture.journey, cv: cvName(saved.profile ?? fixture.profile) };
 };
 
+// A readable account of one run, for --replay: per message, what the user said, every tool call with its answer, and Claude's reply.
+// turns: [{ say, stdout }], stdout being that message's stream-json. end: the fake PitchIt's state at the end, or null.
+export function replayMarkdown(title, turns, end, judgeText) {
+  const clip = (s, n) => (s.length > n ? `${s.slice(0, n)} …` : s);
+  const short = n => n.replace(PITCHIT, 'PitchIt: ').replace(/^mcp__web__/, 'fake web: ');
+  const textOf = c => (typeof c === 'string' ? c : (c ?? []).map(x => x.text ?? '').join(''));
+  let md = `# Replay: ${title}\n`;
+  turns.forEach(({ say, stdout }, k) => {
+    const events = stdout.split('\n').filter(Boolean).flatMap(l => { try { return [JSON.parse(l)]; } catch { return []; } });
+    const results = {};
+    for (const e of events) if (e.type === 'user' && Array.isArray(e.message?.content)) for (const c of e.message.content) if (c.type === 'tool_result') results[c.tool_use_id] = c;
+    md += `\n---\n\n## Message ${k + 1}\n\n**User:** ${say}\n\n`;
+    for (const e of events) if (e.type === 'assistant') for (const c of e.message?.content ?? []) {
+      if (c.type !== 'tool_use' || c.name === 'ToolSearch') continue;
+      md += `- **${short(c.name)}** \`${clip(JSON.stringify(c.input ?? {}), 300)}\`\n`;
+      const r = results[c.id];
+      if (r && c.name !== 'Skill') md += `  - ${r.is_error ? '**refused or failed:** ' : 'answer: '}\`${clip(textOf(r.content).replace(/\s+/g, ' '), 400)}\`\n`;
+    }
+    const res = events.find(e => e.type === 'result');
+    md += `\n**Claude:**\n\n${(res?.result ?? '(no reply)').split('\n').map(l => `> ${l}`).join('\n')}\n`;
+    if (res?.total_cost_usd != null) md += `\n_Estimated cost of this message: $${res.total_cost_usd.toFixed(2)}_\n`;
+  });
+  if (end) {
+    md += `\n---\n\n## The fake PitchIt at the end\n\n- CV: ${end.cv ?? 'none'}\n`;
+    for (const e of end.journey) md += `- ${describeEntry(e)}; notes: ${(e.notes ?? []).map(n => n.text).join('; ') || 'none'}\n`;
+  }
+  if (judgeText?.length) md += `\n## Judge\n\n\`\`\`\n${judgeText.join('\n\n').trim()}\n\`\`\`\n`;
+  return md;
+}
+
 // One run of a scenario: every turn, then the checks. Returns { status, checks, cost, error }.
 export async function runOnce(sc, n, ctx) {
-  const { outDir, profile, pluginDir, kind, model, judgeModel, contract, loadFixture } = ctx;
+  const { outDir, profile, pluginDir, kind, model, judgeModel, contract, loadFixture, replay = false } = ctx;
   const base = path.join(outDir, `run-${n}`);
   const stateFile = `${base}.mock-state.json`;
   const hookLog = `${base}.writes.jsonl`;
@@ -739,6 +769,8 @@ export async function runOnce(sc, n, ctx) {
   let cost = 0;
   let lastAllowed = { journey: fixture.journey, cv: cvName(fixture.profile) };
   const copied = [];
+  const replayTurns = [];
+  const judgeText = [];
   try {
     // The scenario's files, such as a CV, sit where Claude works, so the user can name them by file name.
     // A file of the same name already there is someone's own: the run neither overwrites nor deletes it.
@@ -751,6 +783,7 @@ export async function runOnce(sc, n, ctx) {
       const args = turnArgs({ copy, kind, chrome: sc.chrome, plugins: sc.plugins, contractTools, model, maxTurns: sc.maxTurns, maxBudget: sc.maxBudget, sessionId, resume: k > 0, hookLog, settingsFile, installed, webConfigFile });
       const res = await runClaude(args, { env, cwd: work, input: turn.say });
       fs.writeFileSync(`${base}.turn-${k + 1}.jsonl`, res.stdout);
+      replayTurns.push({ say: turn.say, stdout: res.stdout });
       const rec = parseRecord(res.stdout);
       cost += rec.result?.total_cost_usd ?? 0;
       if (k === 0) {
@@ -795,7 +828,6 @@ export async function runOnce(sc, n, ctx) {
       if (rules.length) judged.push({ label: sc.turns.length > 1 ? `turn ${k + 1} judge` : 'judge', rules, upTo: k + 1 });
     }
     if (asList(sc.checks.judge).length) judged.push({ label: 'judge', rules: asList(sc.checks.judge), upTo: sc.turns.length });
-    const judgeText = [];
     for (const j of judged) {
       const out = await judge(j.rules, exchanges.slice(0, j.upTo), { model: judgeModel, env, cwd: work, installed, settingsFile: `${base}.judge-settings.json` });
       cost += out.cost;
@@ -810,6 +842,10 @@ export async function runOnce(sc, n, ctx) {
     if (judgeText.length) fs.writeFileSync(`${base}.judge.txt`, judgeText.join('\n\n') + '\n');
     return { status: checks.every(c => c.ok) ? 'PASS' : 'FAIL', checks, cost };
   } finally {
+    // Written whatever the outcome, so a failed or broken run can be read too.
+    if (replay && replayTurns.length) {
+      try { fs.writeFileSync(`${base}.replay.md`, replayMarkdown(`${sc.name}, run ${n}`, replayTurns, kind === 'mock' ? stateOf(stateFile, fixture) : null, judgeText)); } catch (e) { console.error(`could not write the replay: ${e.message}`); }
+    }
     // A locked file (antivirus, a process still exiting) must not lose the other runs.
     try { deleteSessionFiles(profile, sessionId); } catch (e) { console.error(`could not delete the session file: ${e.message}`); }
     try { if (kind === 'mock') fs.rmSync(copy, { recursive: true, force: true, maxRetries: 5 }); } catch (e) { console.error(`could not remove ${copy}: ${e.message}`); }
@@ -848,10 +884,10 @@ const USAGE = `usage:
   node scripts/skill-test.mjs --validate
   node scripts/skill-test.mjs --refresh-contract
 
-options: --runs N  --mock  --staging  --model <m>  --judge-model <m>  --out <folder>  --plugin-dir <path>  --production`;
+options: --runs N  --mock  --staging  --model <m>  --judge-model <m>  --out <folder>  --plugin-dir <path>  --replay  --production`;
 
 export function parseCli(argv) {
-  const o = { targets: [], runs: null, mock: false, staging: false, model: null, judgeModel: DEFAULT_JUDGE_MODEL, out: null, pluginDir: path.join(REPO, 'claude', 'pitchit'), production: false, refreshContract: false, validate: false, setup: false, hook: null, commandHook: false };
+  const o = { targets: [], runs: null, mock: false, staging: false, model: null, judgeModel: DEFAULT_JUDGE_MODEL, out: null, pluginDir: path.join(REPO, 'claude', 'pitchit'), production: false, refreshContract: false, validate: false, setup: false, hook: null, commandHook: false, replay: false };
   const value = (i, flag) => { if (argv[i + 1] === undefined || argv[i + 1].startsWith('--')) throw new SetupError(`${flag} needs a value`); return argv[i + 1]; };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -863,6 +899,7 @@ export function parseCli(argv) {
       case '--plugin-dir': o.pluginDir = path.resolve(value(i, a)); i++; break;
       case '--hook': o.hook = value(i, a); i++; break;
       case '--command-hook': o.commandHook = true; break;
+      case '--replay': o.replay = true; break;
       case '--mock': o.mock = true; break;
       case '--staging': o.staging = true; break;
       case '--production': o.production = true; break;
@@ -1049,7 +1086,7 @@ export async function main(argv = process.argv.slice(2), { stdin = process.stdin
       const kind = sc.server === 'mock' ? 'mock' : o.production ? 'production' : 'staging';
       const outDir = path.join(outRoot, sc.name.replace(/[\\/]/g, '__'));
       fs.mkdirSync(outDir, { recursive: true });
-      const ctx = { outDir, profile: profileDir(o.production), pluginDir: o.pluginDir, kind, model: o.model, judgeModel: o.judgeModel, contract, loadFixture: mock.loadFixture };
+      const ctx = { outDir, profile: profileDir(o.production), pluginDir: o.pluginDir, kind, model: o.model, judgeModel: o.judgeModel, contract, loadFixture: mock.loadFixture, replay: o.replay };
       const results = [];
       for (let n = 1; n <= (o.runs ?? sc.runs); n++) {
         process.stderr.write(`${sc.name} run ${n}...\n`);

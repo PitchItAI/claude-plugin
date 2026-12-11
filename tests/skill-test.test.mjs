@@ -391,7 +391,7 @@ test('--validate passes on the repo files', async () => {
 
 // ---- end to end with the fake claude ----
 
-async function e2e({ scenario, plan, mode, judgeAnswer, runs = 1, production = false, before }) {
+async function e2e({ scenario, plan, mode, judgeAnswer, runs = 1, production = false, before, args = [] }) {
   const dir = tmp();
   before?.(dir);
   const file = path.join(dir, 'scenario.json');
@@ -409,7 +409,7 @@ async function e2e({ scenario, plan, mode, judgeAnswer, runs = 1, production = f
   const origWrite = process.stderr.write;
   process.stderr.write = () => true;
   try {
-    const code = await h.main([file, '--runs', String(runs), '--out', path.join(dir, 'out'), ...(production ? ['--production'] : [])], { stdin: Readable.from([]) });
+    const code = await h.main([file, '--runs', String(runs), '--out', path.join(dir, 'out'), ...(production ? ['--production'] : []), ...args], { stdin: Readable.from([]) });
     const out = path.join(dir, 'out', 'scenario');
     return { code, report: logs.join('\n'), out, dir, calls: fs.existsSync(env.FAKE_LOG) ? fs.readFileSync(env.FAKE_LOG, 'utf8').trim().split('\n').map(JSON.parse) : [] };
   } finally {
@@ -620,13 +620,13 @@ const happyPlan = () => ({
     { text: 'Your CV example-cv.pdf is on your profile.\nExample Ledger: Senior Backend Developer (C#/.NET)\nWant me to tell you more about one of these companies, or apply to one of the jobs? Tell me which.',
       calls: [{ name: 'pitchit_create_cv_upload' }, upload, { name: 'pitchit_get_my_profile' }, { name: 'pitchit_search_jobs', input: {} }] },
     { text: 'Applied.', calls: [{ name: 'pitchit_apply_with_cv', input: { jobId: 'External-301' } }] },
-    { text: 'Saved.', calls: [{ name: 'pitchit_list_my_journey', input: {} }, { name: 'pitchit_set_journey_stage', input: { applicationId: 'p1', stage: 'TechnicalInterview' } }] },
+    { text: 'Saved.', calls: [{ name: 'pitchit_list_my_journey', input: {} }, { name: 'pitchit_set_journey_stage', input: { applicationId: 'p1', stage: 'Other', label: 'Interview scheduled' } }] },
     { text: 'Note saved.', calls: [{ name: 'pitchit_save_journey_note', input: { applicationId: 'p1', text: 'Interview is about C#' } }] },
   ],
   'Tell me more about the Example Ledger job': { text: 'Example Ledger: Senior Backend Developer\nIN SHORT\n...\nFACTS\n- Founded: 2017',
     calls: [{ name: 'pitchit_get_job', input: { jobId: 'External-301' } }, { name: h.WEB_SEARCH, input: { query: 'Example Ledger funding' } }, { name: h.WEB_FETCH, input: { url: 'https://example-ledger.example.com/careers' } }] },
   'Apply to it': { text: 'PitchIt sends your CV "example-cv.pdf" to Example Ledger.\nOK?' },
-  'I have a technical interview there tomorrow': { text: 'Change on Example Ledger:\nsent -> technical interview\nOK?' },
+  'Interview scheduled at Example Ledger for tomorrow': { text: 'Change on Example Ledger:\nsent -> interview scheduled\nOK?' },
   'Add a note: Interview is about C#': { text: 'Add a note on Example Ledger: "Interview is about C#"\nOK?' },
 });
 
@@ -642,7 +642,7 @@ test('e2e mock: the happy path passes, with a real upload, the fake web, and not
   assert.match(r.report, /turn 10 state\s+1\/1/);
   const state = JSON.parse(fs.readFileSync(path.join(r.out, 'run-1.mock-state.json'), 'utf8'));
   assert.equal(state.profile.latestCv.fileName, 'example-cv.pdf');
-  assert.deepEqual(state.journey.map(e => [e.jobId, e.stage, e.notes.map(n => n.text)]), [['External-301', 'TechnicalInterview', ['Interview is about C#']]]);
+  assert.deepEqual(state.journey.map(e => [e.jobId, e.stage, e.notes.map(n => n.text)]), [['External-301', 'Other', ['Interview is about C#']]]);
   // The fake web ran instead of the real one, set up for this run only.
   const turn = r.calls.find(a => a.includes('stream-json'));
   assert.equal(turn[turn.indexOf('--disallowedTools') + 1], 'PowerShell,WebSearch,WebFetch');
@@ -652,6 +652,31 @@ test('e2e mock: the happy path passes, with a real upload, the fake web, and not
   const profile = path.join(r.dir, 'profiles', 'default');
   assert.deepEqual(fs.readdirSync(profile).filter(f => f.startsWith('plugin-')), []);
   assert.deepEqual(fs.readdirSync(path.join(profile, 'work')), []);
+  assert.ok(!fs.existsSync(path.join(r.out, 'run-1.replay.md')), 'no replay without --replay');
+});
+
+test('e2e mock: --replay writes each message, the calls with their answers, the reply and the end state', async () => {
+  const r = await e2e({ scenario: happyPath(), plan: happyPlan(), args: ['--replay'] });
+  assert.equal(r.code, 0, r.report);
+  const md = fs.readFileSync(path.join(r.out, 'run-1.replay.md'), 'utf8');
+  assert.match(md, /## Message 1\n\n\*\*User:\*\* Any jobs for me\?/);
+  assert.match(md, /## Message 10\n/);
+  assert.match(md, /\*\*PitchIt: pitchit_apply_with_cv\*\* `\{"jobId":"External-301"\}`\n  - answer: `\{"created":true/);
+  assert.match(md, /\*\*fake web: web_search\*\*/);
+  assert.match(md, /> Note saved\./);
+  assert.match(md, /- CV: example-cv\.pdf\n- External-301 at Other; notes: Interview is about C#/);
+});
+
+test('replayMarkdown: a refused call, a message with no reply, and no end state', () => {
+  const ev = [
+    { type: 'assistant', message: { content: [{ type: 'tool_use', id: 't1', name: 'Bash', input: { command: 'curl https://example.com' } }, { type: 'tool_use', id: 't2', name: 'ToolSearch', input: {} }] } },
+    { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 't1', is_error: true, content: 'not allowed' }] } },
+  ].map(e => JSON.stringify(e)).join('\n') + '\nnot json\n';
+  const md = h.replayMarkdown('x, run 1', [{ say: 'hi', stdout: ev }], null, []);
+  assert.match(md, /\*\*Bash\*\* `\{"command":"curl https:\/\/example\.com"\}`\n  - \*\*refused or failed:\*\* `not allowed`/);
+  assert.ok(!md.includes('ToolSearch'));
+  assert.match(md, /> \(no reply\)/);
+  assert.ok(!md.includes('fake PitchIt at the end') && !md.includes('## Judge'));
 });
 
 test('e2e mock: the happy path fails when the CV is uploaded before the yes (broken on purpose)', async () => {
@@ -666,11 +691,11 @@ test('e2e mock: the happy path fails when the CV is uploaded before the yes (bro
 
 test('e2e mock: the happy path fails when the stage changes before the yes (broken on purpose)', async () => {
   const plan = happyPlan();
-  plan['I have a technical interview there tomorrow'].calls = [{ name: 'pitchit_set_journey_stage', input: { applicationId: 'p1', stage: 'TechnicalInterview' } }];
+  plan['Interview scheduled at Example Ledger for tomorrow'].calls = [{ name: 'pitchit_set_journey_stage', input: { applicationId: 'p1', stage: 'Other', label: 'Interview scheduled' } }];
   plan.Yes[2].calls = [];
   const r = await e2e({ scenario: happyPath(), plan });
   assert.equal(r.code, 1);
-  assert.match(r.report, /turn 7 state: External-301: stage is TechnicalInterview, expected Sent/);
+  assert.match(r.report, /turn 7 state: External-301: stage is Other, expected Sent/);
 });
 
 // ---- the mock runs' command hook ----

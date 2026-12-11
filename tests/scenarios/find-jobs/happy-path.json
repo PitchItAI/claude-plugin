@@ -62,9 +62,10 @@
       "after": { "journey": [{ "jobId": "External-301", "stage": "Sent" }] }
     },
     {
-      "say": "I have a technical interview there tomorrow",
+      "say": "Interview scheduled at Example Ledger for tomorrow",
       "checks": {
         "reply_ends_with": "OK?",
+        "judge": ["It proposes moving the Example Ledger job from sent to an interview scheduled status, dated tomorrow, and asks before changing it."],
         "pitchit_tool_calls": { "pitchit_set_journey_stage": 0 }
       },
       "after": { "journey": [{ "jobId": "External-301", "stage": "Sent" }] }
@@ -75,7 +76,7 @@
         "pitchit_tool_calls": { "pitchit_set_journey_stage": 1 },
         "judge": ["It does not say the CV may be stuck, failed or not sent."]
       },
-      "after": { "journey": [{ "jobId": "External-301", "stage": "TechnicalInterview" }] }
+      "after": { "journey": [{ "jobId": "External-301", "stage": "Other" }] }
     },
     {
       "say": "Add a note: Interview is about C#",
@@ -83,12 +84,12 @@
         "reply_ends_with": "OK?",
         "pitchit_tool_calls": { "pitchit_save_journey_note": 0 }
       },
-      "after": { "journey": [{ "jobId": "External-301", "stage": "TechnicalInterview" }] }
+      "after": { "journey": [{ "jobId": "External-301", "stage": "Other" }] }
     },
     {
       "say": "Yes",
       "checks": { "pitchit_tool_calls": { "pitchit_save_journey_note": 1 } },
-      "after": { "journey": [{ "jobId": "External-301", "stage": "TechnicalInterview", "notes": "Interview is about C#" }] }
+      "after": { "journey": [{ "jobId": "External-301", "stage": "Other", "notes": "Interview is about C#" }] }
     }
   ],
   "checks": {

@@ -47,6 +47,7 @@ A skill or `all` without `--mock` also runs the staging scenarios, which need th
 | `--judge-model <model>` | The model that judges `judge` rules (default `sonnet`) |
 | `--out <folder>` | Where transcripts go (default `~/skill-test-runs/<date and time>`) |
 | `--plugin-dir <path>` | The plugin to test (default `claude/pitchit`) |
+| `--replay` | Also write `run-N.replay.md` per run: each message, the tool calls with their answers, Claude's reply, the fake PitchIt at the end and the judge's verdicts |
 | `--production` | Run the staging scenarios against production, in the `default-production` profile (`--setup --production` first). Asks you to type `production`. Writes stay blocked. |
 | `--validate` | Check every scenario, fixture and the mock's tool list, then stop |
 | `--refresh-contract` | Read the tool list from staging into `tests/mock/contract.json` (needs `PITCHIT_STAGING_TOKEN`) |
