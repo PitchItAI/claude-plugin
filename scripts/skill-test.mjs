@@ -425,8 +425,9 @@ export function setupProblems(init, { pluginPath, server, chrome, plugins = [], 
     if ((init.tools ?? []).some(t => t === 'WebSearch' || t === 'WebFetch')) problems.push('the real WebSearch or WebFetch is on beside the fake web');
   }
   for (const p of plugins) if (!loaded.some(l => l.name === p.split('@')[0])) problems.push(`plugin ${p} did not load; install it in the test profile`);
+  // Plugins built into Claude Code (source "...@builtin") come with every install, as they do for users.
   for (const l of loaded) {
-    if (l.name !== 'pitchit' && !plugins.some(p => p.split('@')[0] === l.name)) problems.push(`plugin ${l.name} is on but not in the scenario's setup.plugins`);
+    if (l.name !== 'pitchit' && !String(l.source ?? '').endsWith('@builtin') && !plugins.some(p => p.split('@')[0] === l.name)) problems.push(`plugin ${l.name} is on but not in the scenario's setup.plugins`);
   }
   for (const e of [...(init.plugin_errors ?? []), ...(init.mcp_server_errors ?? [])]) problems.push(`plugin error: ${typeof e === 'string' ? e : JSON.stringify(e)}`);
   const srv = (init.mcp_servers ?? []).find(s => s.name === PITCHIT_SERVER);

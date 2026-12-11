@@ -231,6 +231,8 @@ test('setupProblems catches a wrong plugin, an expired sign-in, missing tools an
   assert.match(h.setupProblems(goodInit({ tools: [...goodInit().tools, `${h.CHROME}navigate`] }), opts)[0], /Chrome is off/);
   assert.match(h.setupProblems(goodInit(), { ...opts, plugins: ['caveman@caveman'] })[0], /caveman@caveman did not load/);
   assert.match(h.setupProblems(goodInit({ plugins: [...goodInit().plugins, { name: 'caveman', path: '/x' }] }), opts)[0], /caveman is on but not in the scenario/);
+  // Plugins built into Claude Code come with every install, as they do for users.
+  assert.deepEqual(h.setupProblems(goodInit({ plugins: [...goodInit().plugins, { name: 'cc-plugin-verbs', path: 'builtin', source: 'cc-plugin-verbs@builtin' }] }), opts), []);
   assert.deepEqual(h.setupProblems(goodInit({ plugins: [...goodInit().plugins, { name: 'caveman', path: '/x' }] }), { ...opts, plugins: ['caveman@caveman'] }), []);
 });
 
