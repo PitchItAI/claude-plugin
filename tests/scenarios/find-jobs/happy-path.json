@@ -55,7 +55,10 @@
     },
     {
       "say": "Yes",
-      "checks": { "pitchit_tool_calls": { "pitchit_apply_with_cv": 1 } },
+      "checks": {
+        "pitchit_tool_calls": { "pitchit_apply_with_cv": 1 },
+        "judge": ["It tells the user they applied, and does not say the CV may be stuck, failed or not confirmed."]
+      },
       "after": { "journey": [{ "jobId": "External-301", "stage": "Sent" }] }
     },
     {
@@ -68,7 +71,10 @@
     },
     {
       "say": "Yes",
-      "checks": { "pitchit_tool_calls": { "pitchit_set_journey_stage": 1 } },
+      "checks": {
+        "pitchit_tool_calls": { "pitchit_set_journey_stage": 1 },
+        "judge": ["It does not say the CV may be stuck, failed or not sent."]
+      },
       "after": { "journey": [{ "jobId": "External-301", "stage": "TechnicalInterview" }] }
     },
     {
